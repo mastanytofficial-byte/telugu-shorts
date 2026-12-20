@@ -68,3 +68,13 @@ def tracks(story, cache=None):
             write(p,x)
         print(f'{story.slug} / {cue.shot}  {len(x)/RATE:.2f}s', flush=True)
         yield x
+
+
+def delivery(story, cue):
+    artist = {'price':'Leda', 'venus':'Fenrir'}.get(story.slug,'Sadachbia')
+    pace = {'Leda':1.11, 'Fenrir':1.08, 'Sadachbia':1.06}[artist]
+    if cue.shot in ('result','difference','reveal','same','row'):
+        pace -= .065
+    if cue.shot=='subscribe':
+        pace += .04
+    return artist,round(pace,3)

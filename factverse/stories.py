@@ -31,52 +31,38 @@ class Story:
 
 
 PRICE = Story(
-    'price', 'అదే షర్టు, అదే ₹999. మరి ఆఫర్ ఎలా అనిపించింది?', 'psychology',
+    'price', 'ఈ రెండు షర్టుల్లో ఏది చవక?', 'psychology',
     'Anchoring Bias', 'https://pubmed.ncbi.nlm.nih.gov/20923048/',
     'A reference price can influence product valuation. The shirt and both rupee amounts are an illustration.',
     (
-        Cue('shirt', 'ఈ షర్టుకి తొమ్మిది వందల తొంభై తొమ్మిది రూపాయలు ఇస్తారా?',
-            'ఈ షర్టుకి ₹999 ఇస్తారా?'),
-        Cue('old', 'ఇప్పుడు ఇదే షర్టు మీద రెండు వేల రూపాయల ధర చూశారనుకోండి.',
-            'ఇప్పుడు పాత ధర ₹2,000 అనుకోండి.'),
-        Cue('offer', 'ఆ ధర కొట్టేసి, ఆఫర్లో తొమ్మిది వందల తొంభై తొమ్మిదికే ఇస్తామంటున్నారు.',
-            'ఆఫర్‌లో ₹999 మాత్రమే!'),
-        Cue('choice', 'ఈసారి మంచి డీల్ అనిపించిందా?', 'ఈసారి మంచి డీల్ అనిపించిందా?'),
-        Cue('same', 'కానీ షర్టు మారలేదు. మీరు కట్టే డబ్బూ మారలేదు.',
-            'అదే షర్టు. అదే ధర.'),
-        Cue('anchor', 'మరి తేడా ఏంటి? ముందు చూసిన ఆ రెండు వేల రూపాయలే.',
-            'ముందు చూసిన ధరే తేడా తెచ్చింది.'),
-        Cue('compare', 'ఆ ధరతో పోల్చి చూస్తే, అదే షర్టు చవకగా అనిపించొచ్చు.',
-            'దాంతో పోలిస్తే ₹999 చవకగా అనిపించొచ్చు.'),
-        Cue('name', 'దీన్నే సైకాలజీలో యాంకరింగ్ అంటారు.',
-            'దీన్నే యాంకరింగ్ అంటారు.'),
-        Cue('ask', 'మరి ఆ పాత ధర కనిపించకపోతే, ఈ షర్టుకి మీరెంత ఇస్తారు?',
-            'పాత ధర లేకపోతే మీరెంత ఇస్తారు?'),
-        Cue('subscribe', 'ఇలాంటి మరిన్ని విశేషాల కోసం సబ్‌స్క్రైబ్ చేయండి.',
-            'మరిన్ని విశేషాల కోసం సబ్‌స్క్రైబ్ చేయండి.'),
+        Cue('choice', 'ఏది చవకగా అనిపిస్తోంది?', 'ఏది చవక?'),
+        Cue('offer', 'ఆఫర్ ఉన్న రెండోదేనా?', 'ఆఫర్ ఉన్నదా?'),
+        Cue('scan', 'ఒక్కసారి బిల్లు చూడండి!', 'ఇదిగో బిల్లు!'),
+        Cue('same', 'ఏది కొన్నా, తొమ్మిది వందల తొంభై తొమ్మిది రూపాయలే!', 'రెండింటికీ ఒకే ధర!'),
+        Cue('anchor', 'మరి రెండోది ఎందుకు చవకగా అనిపించొచ్చు?', 'మరి తేడా ఎక్కడ?'),
+        Cue('tag', 'అక్కడ కొట్టేసిన ధర చూశారా? రెండు వేల రూపాయలు!', 'పాత ధర గుర్తుందా?'),
+        Cue('compare', 'మనకు తెలియకుండానే ఇప్పటి ధరని ఆ రెండు వేలతో పోల్చి చూడొచ్చు.', 'పోలిక అక్కడే మొదలవుతుంది.'),
+        Cue('name', 'దీన్నే యాంకరింగ్ అంటారు.', 'యాంకరింగ్'),
+        Cue('ask', 'ఇప్పుడు ఆ పాత ధర తీసేస్తే, ఏది ఎంచుకుంటారు?', 'ఇప్పుడేది కొంటారు?'),
+        Cue('subscribe', 'ఇంకో విశేషం కోసం సబ్‌స్క్రైబ్ చేయండి!', 'సబ్‌స్క్రైబ్ చేయండి'),
     )
 )
 
 VENUS = Story(
-    'venus', 'శుక్రుడిపై ఏడాది కంటే ఒక భ్రమణానికే ఎక్కువ సమయమా?', 'earth_space',
+    'venus', 'శుక్రుడిపై ఏడాది గడిచినా ఇంకా ఏం మిగిలింది?', 'earth_space',
     'Venus rotation', 'https://science.nasa.gov/venus/venus-facts/',
     'Rounded Earth days on Venus. Solar orbit 225, sidereal rotation 243. The latter is not sunrise to sunrise.',
     (
-        Cue('planet', 'ఒక గ్రహం తన చుట్టూ తాను తిరిగేలోపే, దానిపై ఏడాది గడిచిపోతుంది!',
-            'ఒక్కసారి తిరిగేలోపే ఏడాది గడిచిపోతుంది!'),
-        Cue('reveal', 'ఆ గ్రహమే శుక్రుడు.', 'ఆ గ్రహమే శుక్రుడు.'),
-        Cue('orbit', 'శుక్రుడు సూర్యుడి చుట్టూ ఒక్కసారి తిరిగితే, అక్కడ ఒక ఏడాది గడిచినట్టు.',
-            'సూర్యుడి చుట్టూ ఒక చుట్టు అంటే ఒక ఏడాది.'),
-        Cue('year', 'మన లెక్కలో దానికి సుమారు రెండు వందల ఇరవై ఐదు రోజులు పడతాయి.',
-            'అందుకు సుమారు 225 భూ రోజులు పడతాయి.'),
-        Cue('turn', 'కానీ శుక్రుడు తన చుట్టూ తాను చాలా నెమ్మదిగా తిరుగుతాడు.',
-            'తన చుట్టూ తాను నెమ్మదిగా తిరుగుతాడు.'),
-        Cue('spin', 'ఒక్కసారి తిరగడానికి సుమారు రెండు వందల నలభై మూడు రోజులు పడతాయి.',
-            'ఒక భ్రమణానికి సుమారు 243 భూ రోజులు.'),
-        Cue('bars', 'అంటే ఒక్క భ్రమణానికి, అక్కడి ఏడాది కంటే దాదాపు పద్దెనిమిది రోజులు ఎక్కువ పడతాయి.',
-            'ఏడాది కంటే దాదాపు 18 రోజులు ఎక్కువ!'),
-        Cue('subscribe', 'మరిన్ని అంతరిక్ష విశేషాల కోసం సబ్‌స్క్రైబ్ చేయండి.',
-            'అంతరిక్ష విశేషాల కోసం సబ్‌స్క్రైబ్ చేయండి.'),
+        Cue('planet', 'ఏడాది కూడా సరిపోదా?', 'ఏడాది సరిపోదా?'),
+        Cue('puzzle', 'ఈ గ్రహం తన చుట్టూ తాను ఒక్కసారి తిరగడానికి ఏడాది కూడా సరిపోదు!', 'ఒక్కసారి తిరగడానికి!'),
+        Cue('reveal', 'ఆ గ్రహమే శుక్రుడు!', 'శుక్రుడు'),
+        Cue('orbit', 'శుక్రుడు సూర్యుడి చుట్టూ ఓ చుట్టు తిరిగితే, అక్కడ ఏడాది గడిచినట్టే.', 'సూర్యుడి చుట్టూ'),
+        Cue('year', 'మన లెక్కలో దాదాపు రెండు వందల ఇరవై ఐదు రోజులు.', 'సుమారు 225 రోజులు'),
+        Cue('turn', 'మరి తన చుట్టూ తాను తిరగడానికి?', 'తన చుట్టూ తాను?'),
+        Cue('spin', 'దాదాపు రెండు వందల నలభై మూడు రోజులు!', 'సుమారు 243 రోజులు'),
+        Cue('gap', 'అంటే, ఏడాది పూర్తయ్యాక కూడా ఇంకెన్ని రోజులు కావాలి?', 'ఇంకెన్ని రోజులు?'),
+        Cue('difference', 'సుమారు పద్దెనిమిది రోజులు!', 'ఇంకా దాదాపు 18 రోజులు!'),
+        Cue('subscribe', 'మరిన్ని విశేషాలకు సబ్‌స్క్రైబ్ చేయండి!', 'సబ్‌స్క్రైబ్ చేయండి'),
     )
 )
 
@@ -92,16 +78,21 @@ def validate(story, approved):
 def validate_copy(story):
     if not 4 <= len(story.cues) <= 16 or story.cues[-1].shot != 'subscribe':
         raise ValueError('Missing closing shot or invalid scene count')
-    if story.cues[0].speech.startswith('మీకు తెలుసా'):
+    if (len(story.cues[0].speech.split()) > 5 or story.cues[0].speech.startswith(('మీకు తెలుసా', 'హలో'))
+            or not story.cues[0].speech.endswith(('!', '?'))):
         raise ValueError('Replace generic opening')
+    if any('సబ్' in c.speech for c in story.cues[:-1]) or 'సబ్‌స్క్రైబ్' not in story.cues[-1].speech:
+        raise ValueError('One short call to action at the end')
+    if len({c.caption.strip() for c in story.cues}) != len(story.cues):
+        raise ValueError('Repeated screen copy')
     shots = set()
     for cue in story.cues:
-        if cue.shot in shots or not 2 <= len(cue.speech.split()) <= 17:
+        if cue.shot in shots or not 2 <= len(cue.speech.split()) <= 11:
             raise ValueError('Duplicate shot or overloaded sentence')
         shots.add(cue.shot)
         if not re.fullmatch(r'[\u0c00-\u0c7f\u200c\u200d ,.?!]+', cue.speech):
             raise ValueError('Use Telugu words for speech, including numbers')
-        if not re.search(r'[ఀ-౿]', cue.caption) or len(cue.caption) > 90:
+        if not re.search(r'[ఀ-౿]', cue.caption) or len(cue.caption) > 44 or len(cue.caption.split()) > 6:
             raise ValueError('Missing or oversized Telugu caption')
 
 
