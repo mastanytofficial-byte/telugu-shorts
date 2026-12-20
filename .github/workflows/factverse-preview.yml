@@ -1,0 +1,46 @@
+name: Factverse preview only
+on:
+  push:
+    branches: [test/factverse-telugu-preview]
+    paths:
+      - 'factverse/**'
+      - '.github/workflows/factverse-preview.yml'
+permissions:
+  contents: read
+concurrency:
+  group: factverse-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/test/factverse-telugu-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare Telugu shaping and encoding
+        run: |
+          sudo apt-get update -qq -o Acquire::Retries=3
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-core fonts-dejavu-core python3-pil python3-numpy libraqm0
+          /usr/bin/python3 -c 'from PIL import features; assert features.check("raqm")'
+          fc-match 'Noto Sans Telugu'
+      - name: Test and check read-only inputs
+        run: |
+          /usr/bin/python3 -m unittest discover -s factverse -v
+          /usr/bin/python3 factverse/preview.py --verify
+      - name: Render reviewed Telugu previews
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: /usr/bin/python3 factverse/preview.py --render
+      - name: Check production state is untouched
+        if: always()
+        run: git diff --exit-code -- state.json last-article.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Factverse-Telugu
+          path: previews/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

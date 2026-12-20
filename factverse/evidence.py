@@ -1,0 +1,51 @@
+"""Re-check source passages from fixed publication endpoints. No model-generated URLs."""
+import html
+import json
+import re
+import time
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
+PUB = ('https://www.ebi.ac.uk/europepmc/webservices/rest/search?'
+       'query=EXT_ID%3A20923048%20AND%20SRC%3AMED&format=json&resultType=core')
+NASA = 'https://science.nasa.gov/venus/venus-facts/'
+
+
+def get(url):
+    if url not in (PUB, NASA):
+        raise ValueError('Unexpected source')
+    for n in range(3):
+        try:
+            with urlopen(Request(url, headers={'User-Agent': 'FactverseEditorial/1.0'}), timeout=15) as r:
+                return r.read(3_000_000).decode('utf8')
+        except (URLError, TimeoutError) as exc:
+            if n == 2 or (isinstance(exc, HTTPError) and exc.code in (400, 401, 403, 404)):
+                raise
+            time.sleep(2 ** n)
+
+
+def check(story, fetch=get):
+    if story.slug == 'price':
+        record = json.loads(fetch(PUB))['resultList']['result'][0]
+        summary = record['abstractText'].lower()
+        if (str(record.get('pmid')) != '20923048' or 'price reference' not in summary
+                or 'both factors anchored evaluations' not in summary):
+            raise ValueError('Price study needs review')
+    elif story.slug == 'venus':
+        page = html.unescape(re.sub('<[^>]+>', ' ', fetch(NASA)))
+        page = ' '.join(page.split())
+        if not re.search(r'243 Earth days.{0,160}trip around the Sun.{0,80}225 Earth days', page):
+            raise ValueError('Orbit or spin evidence changed')
+    else:
+        raise ValueError('No evidence rule')
+    return 'live-match'
+
+
+def report(story, fetch=get):
+    try:
+        status = check(story, fetch)
+    except (URLError, TimeoutError, UnicodeError, json.JSONDecodeError, KeyError, IndexError) as error:
+        # Approved scripts can be auditioned when the archive is down. Never count this as live.
+        status = 'reviewed-copy-only (' + type(error).__name__ + ')'
+    return {'source': story.source, 'finding': story.finding, 'status': status,
+            'fingerprint': story.fingerprint(), 'publish': False}
