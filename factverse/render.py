@@ -82,6 +82,15 @@ def validate(path, expected):
     if int(v['nb_frames'])!=expected or abs(float(a['duration'])-expected/FPS)>.08:
         raise ValueError('Audio/video duration mismatch')
     subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(path),'-f','null','-'],check=True)
+    # Check the decoded AAC, including inter-sample peaks introduced by encoding.
+    measured = subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',str(path),'-vn','-af',
+        'loudnorm=I=-16:TP=-2:LRA=7:print_format=json','-f','null','-'],
+        check=True, capture_output=True, text=True).stderr
+    levels = json.loads(measured[measured.rindex('{'):measured.rindex('}')+1])
+    loudness, peak = float(levels['input_i']), float(levels['input_tp'])
+    print(f'{path.name} decoded audio {loudness} LUFS, {peak} dBTP')
+    if not (-20 <= loudness <= -13 and -25 <= peak <= -.5):
+        raise ValueError('Review output loudness or true peak before release')
     print(path.name, expected, 'frames',expected/FPS,'seconds, decode OK',flush=True)
 
 
@@ -98,7 +107,9 @@ def render(story,tracks,output,source):
         args = ['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}',
                 '-r',str(FPS),'-i','pipe:0','-i',str(wav),'-c:v','libx264','-preset','veryfast',
                 '-crf','17','-threads','3','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-b:a',
-                '128k','-af','loudnorm=I=-16:TP=-1.5:LRA=7','-movflags','+faststart',
+                '160k','-aac_coder','fast','-af','loudnorm=I=-16:TP=-2:LRA=7,aresample=48000,'
+                'alimiter=limit=0.60:attack=5:release=80:level=false:latency=true,asetpts=N/SR/TB,'
+                f'atrim=end_sample={total*48000//FPS}','-movflags','+faststart',
                 '-metadata','title='+story.title,'-metadata','comment='+story.source,str(path)]
         with subprocess.Popen(args,stdin=subprocess.PIPE) as enc:
             for cue,start,end in spans:
