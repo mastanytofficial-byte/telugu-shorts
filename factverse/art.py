@@ -40,7 +40,13 @@ def label(d, xy, s, size, color=INK, width=605, latin=False):
 
 
 def box(d, x,y,w,h,r,color):
-    d.rounded_rectangle((x-w/2,y-h/2,x+w/2,y+h/2),r,fill=color)
+    bounds = (round(x-w/2),round(y-h/2),round(x+w/2),round(y+h/2))
+    # Older Pillow rejects a rounded rectangle whose straight edges invert.
+    radius = min(int(r),(min(bounds[2]-bounds[0],bounds[3]-bounds[1])-3)//2)
+    if radius <= 0:
+        d.rectangle(bounds,fill=color)
+    else:
+        d.rounded_rectangle(bounds,radius,fill=color)
 
 
 def circle(d,x,y,r,col):

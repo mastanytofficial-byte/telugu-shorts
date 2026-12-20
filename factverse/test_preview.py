@@ -83,7 +83,7 @@ class RenderTests(unittest.TestCase):
             spans,mix = timeline(story, clips)
             for cue,a,b in spans:
                 for p in (0,.6,.99):
-                    self.assertEqual(frame(story,cue,p,a/FPS,.2).size,(720,1280))
+                    self.assertEqual(frame(story,cue,p,a/FPS,p).size,(720,1280))
             last,start,end = spans[-1]
             self.assertEqual(len(mix)*FPS, end*RATE)
             self.assertEqual(last.shot,'subscribe')
