@@ -32,11 +32,11 @@ jobs:
           node --check narration_quality_guard_v14.js
           node --test preview-quality.test.js
           /usr/bin/python3 -m unittest discover -s factverse -v
-          /usr/bin/python3 factverse/preview.py --verify
-      - name: Render reviewed Telugu previews
+          /usr/bin/python3 factverse/materials.py
+      - name: Compare short Telugu reads
         env:
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: /usr/bin/python3 factverse/preview.py --render
+        run: /usr/bin/python3 factverse/audition.py
       - name: Check production state is untouched
         if: always()
         run: git diff --exit-code -- state.json last-article.json

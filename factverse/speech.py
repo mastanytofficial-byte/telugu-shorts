@@ -13,9 +13,9 @@ import numpy as np
 RATE = 24000
 
 
-def voice(text, send=urlopen, sleep=time.sleep):
-    body = dict(input={'text': text}, voice={'languageCode':'te-IN', 'name':'te-IN-Chirp3-HD-Achird'},
-                audioConfig={'audioEncoding':'LINEAR16', 'sampleRateHertz':RATE, 'speakingRate':1.02})
+def voice(text, send=urlopen, sleep=time.sleep, *, artist='Achird', pace=1.02):
+    body = dict(input={'text': text}, voice={'languageCode':'te-IN', 'name':'te-IN-Chirp3-HD-'+artist},
+                audioConfig={'audioEncoding':'LINEAR16', 'sampleRateHertz':RATE, 'speakingRate':pace})
     req = Request('https://texttospeech.googleapis.com/v1/text:synthesize',
                   data=json.dumps(body).encode(), headers={'Content-Type':'application/json',
                   'X-Goog-Api-Key':os.environ['GOOGLE_TTS_API_KEY']})
