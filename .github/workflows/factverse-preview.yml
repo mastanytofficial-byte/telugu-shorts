@@ -35,7 +35,7 @@ jobs:
       - name: Compare short Telugu reads
         env:
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: /usr/bin/python3 factverse/audition.py
+        run: /usr/bin/python3 factverse/audition.py planet puzzle reveal orbit offer compare subscribe guess pullback measure earth row result scale
       - name: Check production state is untouched
         if: always()
         run: git diff --exit-code -- state.json last-article.json

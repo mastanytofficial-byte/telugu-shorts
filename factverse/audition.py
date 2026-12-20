@@ -1,4 +1,4 @@
-"""Record unique Telugu lines for editorial review before including a reading."""
+"""Optional editorial audition. Use unique cache keys per line, artist and rate."""
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -7,12 +7,13 @@ from stories import STORIES, validate
 from discovery import build, GIANTS, widths
 from evidence import SIZES, get, check
 
+
 def key(story,cue):
     artist,pace = delivery(story,cue)
     return sha256(f'{artist}-{pace}-{cue.speech}'.encode()).hexdigest()[:24]
 
 
-def audition(folder):
+def audition(folder,only=None):
     folder.mkdir(exist_ok=True, parents=True)
     approved=json.loads((Path(__file__).parent/'reviewed.json').read_text())
     values = widths(get(SIZES))
@@ -21,6 +22,8 @@ def audition(folder):
         if story in STORIES:
             check(story)
         for cue in story.cues:
+            if only and cue.shot not in only:
+                continue
             path=folder/(key(story,cue)+'.wav')
             if path.exists():
                 continue
@@ -31,4 +34,5 @@ def audition(folder):
 
 
 if __name__=='__main__':
-    audition(Path('previews/takes'))
+    import sys
+    audition(Path('previews/takes'),sys.argv[1:])

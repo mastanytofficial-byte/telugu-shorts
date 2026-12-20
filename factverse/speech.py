@@ -72,6 +72,8 @@ def tracks(story, cache=None):
 
 def delivery(story, cue):
     artist = {'price':'Leda', 'venus':'Fenrir'}.get(story.slug,'Sadachbia')
+    if story.slug=='width-saturn':
+        artist='Fenrir'
     pace = {'Leda':1.11, 'Fenrir':1.08, 'Sadachbia':1.06}[artist]
     if cue.shot in ('result','difference','reveal','same','row'):
         pace -= .065
