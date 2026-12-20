@@ -27,6 +27,10 @@ jobs:
           fc-match 'Noto Sans Telugu'
       - name: Test and check read-only inputs
         run: |
+          node --check index.js
+          node --check runtime_llm_router.js
+          node --check narration_quality_guard_v14.js
+          node --test preview-quality.test.js
           /usr/bin/python3 -m unittest discover -s factverse -v
           /usr/bin/python3 factverse/preview.py --verify
       - name: Render reviewed Telugu previews

@@ -3,6 +3,7 @@
 // Topic/Script (Groq) -> Voice (Google TTS) -> Images/Video (Pexels/AI) -> Music (Jamendo) -> Video (FFmpeg) -> YouTube
 
 const fs = require('fs');
+const quality = require('./preview-quality.js');
 const path = require('path');
 const { execSync } = require('child_process');
 const { google } = require('googleapis');
@@ -98,8 +99,9 @@ const TOPIC_BANK = {
 
 // Picks a topic for the category, avoiding ones used recently (tracked in
 // state). Cycles through the full 15-topic list before any repeat.
-function pickTopic(category, usedTopicsForCategory) {
-  const topics = TOPIC_BANK[category];
+function pickTopic(category, usedTopicsForCategory, attempted = []) {
+  const topics = TOPIC_BANK[category].filter(t => !attempted.includes(t));
+  if (!topics.length) throw new Error('No unused topic this run');
   const unused = topics.filter(t => !usedTopicsForCategory.includes(t));
   const pool = unused.length > 0 ? unused : topics; // all used at least once — cycle again
   const topic = pool[Math.floor(Math.random() * pool.length)];
@@ -133,7 +135,7 @@ function pickCategory(runCount) {
 // still exists as a safety net) — but it directly targets the same bar
 // instead of leaving it to chance.
 async function generateNewFactOutline(category, topic, existingOutlines) {
-  const existingSummaries = existingOutlines.map(o => o.split('.')[0]).join(' | ');
+  const existingSummaries = quality.history(existingOutlines);
   const prompt = `"${topic}" గురించి ఒక verified fact తెలుగులో ఇవ్వు — ఇది widely-established, నిజమైన సమాచారం అయ్యుండాలి (కల్పితం కాదు), మరియు ఈ కింద చెప్పిన అన్ని విషయాల్లోనూ బలంగా ఉండాలి: scroll ఆపేంత ఆసక్తి, curiosity, shock value, emotional reaction, shareability (ఎవరికైనా చెప్పాలనిపించేలా), comment చేయాలనిపించే విధంగా, తెలుగు audience కి relevant గా, visual గా చూపించదగ్గ విధంగా (images/videos దొరికేలా), చివరి వరకు చూసేలా (retention), మరియు ఇంతకుముందు YouTube Shorts లో సాధారణంగా చూడని కొత్తదనం (originality) — ఇవన్నీ satisfy చేసే fact నే ఎంచుకో, కేవలం "నిజం మరియు ఆశ్చర్యకరం" అనే కనీస బార్ కాదు.
 
 ఇప్పటికే వాడినవి (వేరేది ఎంచుకో): ${existingSummaries}
@@ -188,8 +190,7 @@ SCORE: (0-100 మధ్య ఒక మొత్తం సంఖ్య మాత�
 // the fact through) on any API error, since a broken saturation check
 // should never block an otherwise-good, verified fact.
 async function checkFactSaturation(outline) {
-  const hookMatch = outline.match(/హుక్:\s*(.+?)(?:వివరణ:|$)/);
-  const query = hookMatch ? hookMatch[1].trim() : outline.slice(0, 60);
+  const query = quality.hook(outline);
   try {
     const oauth2Client = new google.auth.OAuth2(YT_CLIENT_ID, YT_CLIENT_SECRET);
     oauth2Client.setCredentials({ refresh_token: YT_REFRESH_TOKEN });
@@ -299,7 +300,7 @@ async function getOrGrowFactOutline(category, discoveredFacts, usedTopics) {
     // A NEW topic each attempt too — if one topic's generation gets
     // rejected, trying a DIFFERENT topic next is more productive than
     // re-asking about the same one and hoping for a different answer.
-    const topic = pickTopic(category, [...previouslyUsedTopics, ...thisRunsTopics]);
+    const topic = pickTopic(category, previouslyUsedTopics, thisRunsTopics);
     thisRunsTopics.push(topic);
     log(`Attempting a fresh, self-verified fact for "${category}" / "${topic}" (attempt ${attempt}/${maxAttempts})...`);
     try {
@@ -390,15 +391,8 @@ function ensureSentenceBreaks(text, maxLen = 140) {
 // prompted into reliable word-to-emoji matching for Telugu content, so
 // this is deterministic instead — category-level relevance, zero risk of
 // a wrong pick.
-// Re-enabled spoken CTA, appended AFTER metadata extraction (so it never
-// pollutes title/hook generation) and AFTER the punctuation optimizer (so
-// it can't be rewritten/mangled by that pass). Uses "ఫాలో" not
-// "సబ్‌స్క్రైబ్" deliberately — main()'s CTA-detection logic keys off the
-// literal substring "సబ్‌స్క్రైబ్" to fold a CTA sentence's time into the
-// last slide with no image of its own; using a different word here lets
-// this sentence flow through the normal per-sentence pipeline instead, so
-// it gets its own TTS clause AND its own matching image, per request.
-const SPOKEN_CTA_SENTENCE = 'ఇలాంటి మరిన్ని amazing facts కోసం మన ఛానల్ ని ఫాలో చేయండి!';
+// Appended once after title generation. Timed from the final speech track.
+const SPOKEN_CTA_SENTENCE = 'ఇలాంటి మరిన్ని విశేషాల కోసం సబ్‌స్క్రైబ్ చేయండి!';
 
 const CATEGORY_EMOJI = {
   mindblowing: '🤯',
@@ -426,25 +420,8 @@ const FALLBACK_KEYWORDS = {
   ocean: 'ocean underwater sea waves'
 };
 
-// 110-130 words targets a fuller, more complete Amazing Facts Shorts format
-// (short scripts were leaving facts feeling incomplete/rushed).
-// 85-115 words targets 45-60s (primary target) — 80s (MAX_SAFE_WORDS=155
-// in generateContent) remains available as an exceptional ceiling only for
-// facts that genuinely need more room, not the normal case. Per explicit
-// user decision: consistently-strong 45-60s Shorts outperform consistently
-// 80s ones for this niche.
-const WORD_COUNT_TARGETS = {
-  mindblowing: { min: 85, max: 115 },
-  psychology: { min: 85, max: 115 },
-  earth_space: { min: 85, max: 115 },
-  animal: { min: 85, max: 115 },
-  money: { min: 85, max: 115 },
-  history: { min: 85, max: 115 },
-  human_body: { min: 85, max: 115 },
-  technology: { min: 85, max: 115 },
-  food: { min: 85, max: 115 },
-  ocean: { min: 85, max: 115 }
-};
+// Allow concise stories to finish without manufacturing a second claim.
+const WORD_COUNT_TARGETS = Object.fromEntries(FACT_SUBNICHES.map(k => [k, { min: 24, max: 105 }]));
 
 // Strips the "హుక్:/వివరణ:/Twist:" labels and flattens the outline into one
 // compact line — used ONLY as Stage-2 grounding text. The JSON beats already
@@ -468,7 +445,7 @@ function compactOutlineForGrounding(outline) {
 // parsing were all correct, but the OLD combined prompt (asking for
 // narration + title + keywords + hook + markers + formatting all at once)
 // caused the model to barely expand the beats at all (27 words instead of
-// 85-115) — isolating just the narration task fixes the actual diagnosed
+// 24-105) — isolating just the narration task fixes the actual diagnosed
 // problem instead of guessing at more prompt wording.
 function buildNarrationPrompt(category, recentTitles, outline, beats) {
   const avoidLine = recentTitles.length
@@ -557,7 +534,7 @@ PUNCTUATION:
 
 LENGTH:
 - ఖచ్చితంగా ${min}-${max} తెలుగు పదాలు.
-- 85-115 words target range లో content complete గా, rushed కాకుండా ఉండాలి.
+- 24-105 words target range లో content complete గా, rushed కాకుండా ఉండాలి.
 - 8 పదాల fragments మాత్రమే అని force చేయవద్దు; natural short sentences వాడు.
 
 LANGUAGE:
@@ -897,6 +874,9 @@ async function callLLM(prompt, attempt = 1, model = (primaryModelExhaustedThisRu
     const isRateLimit = data.error && data.error.code === 'rate_limit_exceeded';
     const isDailyLimit = /tokens per day|TPD/i.test(errorMessage);
 
+    if (/request too large|context_length_exceeded/i.test(errorMessage)) {
+      throw new Error('Request over budget. Skipping unchanged retries.');
+    }
     if (isRateLimit && isDailyLimit) {
       if (model === GROQ_MODEL) {
         primaryModelExhaustedThisRun = true;
@@ -917,7 +897,7 @@ async function callLLM(prompt, attempt = 1, model = (primaryModelExhaustedThisRu
       await sleep(waitMs);
       return callLLM(prompt, attempt + 1, model);
     }
-    throw new Error(`Groq did not return content (model: ${model}): ` + JSON.stringify(data));
+    throw new Error(`Groq returned no content (model: ${model}, HTTP ${res.status})`);
   }
 
   let content = (data.choices[0].message.content || '').trim();
@@ -1072,7 +1052,7 @@ ${beatsJSON}
   // CRITICAL: if the script is essentially empty even after all retries,
   // do NOT proceed — a real run did exactly this (0 words after 2 retries)
   // and still built + uploaded a broken video because this was only ever
-  // a warning before. 20 words is well below our normal 85-115 target —
+  // a warning before. 20 words is well below our normal 24-105 target —
   // this catches "fundamentally broken", not "a bit short".
   const MIN_VIABLE_WORDS = 20;
   if (bestWordCount < MIN_VIABLE_WORDS) {
@@ -1230,7 +1210,7 @@ ${beatsJSON}
   script = fixKnownNumberWordTypos(script);
   script = fixKnownGarbledTransliterations(script);
   const existingSentences = splitIntoSentences(script);
-  if (existingSentences.length > 0 && existingSentences[existingSentences.length - 1].includes('సబ్‌స్క్రైబ్')) {
+  if (existingSentences.length > 0 && quality.closing(existingSentences[existingSentences.length - 1])) {
     existingSentences.pop();
     script = existingSentences.join(' ');
   }
@@ -1335,7 +1315,7 @@ async function synthesizeOneSentence(sentence) {
   // for Chirp/Journey voices (0.25x-2.0x) — NOT experimental SSML. Set
   // slightly above default (1.0) per real-video feedback that narration
   // pacing felt slow/flat.
-  const SPEAKING_RATE = 1.08;
+  const SPEAKING_RATE = 1.02;
   let res = await fetchWithTimeout(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${GOOGLE_TTS_API_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -1371,17 +1351,7 @@ function getAudioFormat(audioPath) {
   return { sampleRate, channels };
 }
 
-// Generates audio for the whole script by synthesizing each COMMA-SEPARATED
-// CLAUSE separately (not just each sentence) and physically splicing in a
-// real silence clip between every one — a short gap after commas, a longer
-// gap after sentence-ending periods. This guarantees an audible pause at
-// EVERY comma and EVERY sentence boundary — it doesn't depend on the TTS
-// engine's own judgment about plain-text punctuation, which occasionally
-// still ran words together with no perceptible pause at some commas even
-// after sentence boundaries were fixed the same way. Returns the same
-// {audioPath, sentenceDurations, silenceGap} shape as before (durations
-// aggregated back up to one number per original sentence, including its
-// own internal comma gaps) so nothing downstream needs to change.
+// Preserve comma prosody within a sentence.
 // Google TTS adds its own small leading/trailing silence to short
 // utterances (more noticeable the shorter the clause) — left untrimmed,
 // this compounds with our own explicitly-inserted gap and produces pauses
@@ -1395,82 +1365,26 @@ function trimSilence(clipPath) {
   fs.renameSync(trimmedPath, clipPath);
 }
 
-// Splits one sentence into clauses at commas AND ellipses ("..."), tracking
-// which delimiter followed each piece so the caller can apply the right
-// pause length. "..." gets a distinct, longer-than-comma "dramatic pause"
-// gap — matching a TTS-friendly delivery style with short punchy phrases
-// and deliberate suspense beats, rather than long flowing sentences.
-function splitIntoClauses(text) {
-  const result = [];
-  const regex = /(.+?)(,|\.\.\.)|(.+)$/g;
-  let match;
-  while ((match = regex.exec(text)) !== null) {
-    if (match[3] !== undefined) {
-      const t = match[3].trim();
-      if (t) result.push({ text: t, delimiter: null });
-    } else {
-      const t = match[1].trim();
-      if (t) result.push({ text: t, delimiter: match[2] });
-    }
-  }
-  return result;
-}
-
+// Synthesize complete thoughts and use the measured recording for each cut.
 async function generateAudioForScript(sentences) {
-  const commaGap = 0.06;    // shortest pause, at a comma (tightened from 0.08 per real-video feedback: pauses felt stacked/slow)
-  const ellipsisGap = 0.17; // medium "dramatic pause", at "..." (tightened from 0.22)
-  const periodGap = 0.26;   // longest pause, between sentences (tightened from 0.35)
-  log(`Generating audio via Google Cloud TTS (${sentences.length} sentences, further split at commas/ellipses for reliable, TTS-friendly pausing)...`);
-
-  const clipEntries = []; // { path, gap: 0 | commaGap | ellipsisGap | periodGap }
+  const periodGap = 0.2;
+  const files = [];
   const sentenceDurations = [];
-
-  for (let si = 0; si < sentences.length; si++) {
-    const clauses = splitIntoClauses(sentences[si]);
-    let sentenceDur = 0;
-    for (let ci = 0; ci < clauses.length; ci++) {
-      const buf = await synthesizeOneSentence(clauses[ci].text);
-      const p = path.join(WORK_DIR, `clip_${si}_${ci}.wav`);
-      fs.writeFileSync(p, buf);
-      try {
-        trimSilence(p);
-      } catch (e) {
-        log(`  WARNING: silence-trim failed for clip ${si}_${ci} (${e.message}) — using untrimmed clip.`);
-      }
-      const dur = getAudioDuration(p);
-      sentenceDur += dur;
-      const isLastClauseInSentence = ci === clauses.length - 1;
-      const isLastSentence = si === sentences.length - 1;
-      let gap = 0;
-      if (!isLastClauseInSentence) {
-        gap = clauses[ci].delimiter === '...' ? ellipsisGap : commaGap;
-        sentenceDur += gap; // internal gaps count toward this sentence's own screen time
-      } else if (!isLastSentence) {
-        gap = periodGap; // the gap between sentences is folded in by the caller, same as before
-      }
-      log(`  sentence ${si} clause ${ci}: "${clauses[ci].text.slice(0, 30)}..." ${dur.toFixed(2)}s, gap after: ${gap}s`);
-      clipEntries.push({ path: p, gap });
-    }
-    sentenceDurations.push(sentenceDur);
+  for (const sentence of sentences) {
+    const file = path.join(WORK_DIR, `clip_${files.length}.wav`);
+    fs.writeFileSync(file, await synthesizeOneSentence(sentence.trim()));
+    trimSilence(file);
+    files.push(file);
+    sentenceDurations.push(getAudioDuration(file));
   }
-
-  // Match the silence clips' sample rate/channels to the TTS output so the
-  // concat demuxer can stitch everything with -c copy (no re-encode needed).
-  const fmt = getAudioFormat(clipEntries[0].path);
+  const fmt = getAudioFormat(files[0]);
   const channelLayout = fmt.channels === 1 ? 'mono' : 'stereo';
-  const commaSilencePath = path.join(WORK_DIR, 'silence_comma.wav');
-  const ellipsisSilencePath = path.join(WORK_DIR, 'silence_ellipsis.wav');
-  const periodSilencePath = path.join(WORK_DIR, 'silence_period.wav');
-  execSync(`ffmpeg -y -f lavfi -i anullsrc=r=${fmt.sampleRate}:cl=${channelLayout} -t ${commaGap} -c:a pcm_s16le "${commaSilencePath}"`, { stdio: 'pipe' });
-  execSync(`ffmpeg -y -f lavfi -i anullsrc=r=${fmt.sampleRate}:cl=${channelLayout} -t ${ellipsisGap} -c:a pcm_s16le "${ellipsisSilencePath}"`, { stdio: 'pipe' });
-  execSync(`ffmpeg -y -f lavfi -i anullsrc=r=${fmt.sampleRate}:cl=${channelLayout} -t ${periodGap} -c:a pcm_s16le "${periodSilencePath}"`, { stdio: 'pipe' });
-
+  const silence = path.join(WORK_DIR, 'silence_period.wav');
+  execSync(`ffmpeg -y -f lavfi -i anullsrc=r=${fmt.sampleRate}:cl=${channelLayout} -t ${periodGap} -c:a pcm_s16le "${silence}"`, {stdio:'pipe'});
   const listLines = [];
-  for (const entry of clipEntries) {
-    listLines.push(`file '${path.resolve(entry.path)}'`);
-    if (entry.gap === commaGap) listLines.push(`file '${path.resolve(commaSilencePath)}'`);
-    else if (entry.gap === ellipsisGap) listLines.push(`file '${path.resolve(ellipsisSilencePath)}'`);
-    else if (entry.gap === periodGap) listLines.push(`file '${path.resolve(periodSilencePath)}'`);
+  for (const file of files) {
+    if (listLines.length) listLines.push(`file '${path.resolve(silence)}'`);
+    listLines.push(`file '${path.resolve(file)}'`);
   }
   const listPath = path.join(WORK_DIR, 'audio_concat_list.txt');
   fs.writeFileSync(listPath, listLines.join('\n'), 'utf8');
@@ -1489,7 +1403,7 @@ function getAudioDuration(audioPath) {
 
 async function fetchImages(query, count, startIndex = 0, excludeIds = new Set()) {
   const poolSize = Math.max(count, 8); // always search a decent-sized pool for variety
-  const page = 1 + Math.floor(Math.random() * 3); // random page too, for variety across runs
+  const page = 1;
   log(`Fetching images from Pexels for: "${query}" (pool ${poolSize}, page ${page})...`);
   const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=${poolSize}&page=${page}&orientation=portrait`;
   const res = await fetchWithTimeout(url, { headers: { Authorization: (PEXELS_API_KEY || '').trim() } });
@@ -1498,12 +1412,7 @@ async function fetchImages(query, count, startIndex = 0, excludeIds = new Set())
     throw new Error(`Pexels returned no photos for "${query}": ` + JSON.stringify(data));
   }
 
-  // Shuffle and prefer photos not already used earlier in this same video —
-  // with only a handful of fixed story outlines cycling, the same "top
-  // match" stock photo for a given query was showing up over and over.
-  const shuffled = [...data.photos].sort(() => Math.random() - 0.5);
-  const preferred = shuffled.filter(p => !excludeIds.has(p.id));
-  const orderedCandidates = preferred.length > 0 ? preferred : shuffled;
+  const orderedCandidates = quality.relevant(data.photos, query, excludeIds);
 
   const imagePaths = [];
   const usedIds = [];
@@ -1540,25 +1449,9 @@ async function fetchImages(query, count, startIndex = 0, excludeIds = new Set())
   return { paths: imagePaths, ids: usedIds };
 }
 
-// If the specific keyword search comes up empty, fall back to a
-// category-appropriate generic query so the run doesn't fail outright.
-async function fetchImagesWithFallback(query, count, category, startIndex = 0, excludeIds = new Set()) {
-  try {
-    return await fetchImages(query, count, startIndex, excludeIds);
-  } catch (e) {
-    log('WARNING: image search failed for the specific keywords, falling back to a generic query. ' + e.message);
-    return await fetchImages(FALLBACK_KEYWORDS[category] || 'India', count, startIndex, excludeIds);
-  }
-}
-
-// Searches Pexels' free stock VIDEO library (not photos) for a clip
-// matching the query. Real footage with real motion (hands, steam, walking,
-// water flowing) reads as far more "professional/accurate" than a Ken-Burns
-// pan/zoom on a still photo — this is the first thing tried for every
-// sentence now, with the AI-image/Pexels-photo chain as fallback.
 async function fetchPexelsVideo(query, startIndex = 0, excludeIds = new Set()) {
   const poolSize = 8;
-  const page = 1 + Math.floor(Math.random() * 3);
+  const page = 1;
   log(`Fetching video from Pexels for: "${query}" (pool ${poolSize}, page ${page})...`);
   const url = `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&per_page=${poolSize}&page=${page}&orientation=portrait`;
   const res = await fetchWithTimeout(url, { headers: { Authorization: (PEXELS_API_KEY || '').trim() } });
@@ -1567,9 +1460,7 @@ async function fetchPexelsVideo(query, startIndex = 0, excludeIds = new Set()) {
     throw new Error(`Pexels returned no videos for "${query}": ` + JSON.stringify(data));
   }
 
-  const shuffled = [...data.videos].sort(() => Math.random() - 0.5);
-  const preferred = shuffled.filter(v => !excludeIds.has(v.id));
-  const orderedCandidates = preferred.length > 0 ? preferred : shuffled;
+  const orderedCandidates = quality.relevant(data.videos, query, excludeIds);
 
   for (const video of orderedCandidates) {
     // Prefer a portrait file around 720-1080px wide — big enough to look
@@ -1664,21 +1555,7 @@ function splitIntoSentences(script) {
   return parts.map(s => s.split(ELLIPSIS_PLACEHOLDER).join('...').split(DECIMAL_PLACEHOLDER).join('.'));
 }
 
-// Generic parser: pulls a numbered list out from under a section header
-// (e.g. everything after "KEYWORDS:" up to the next blank/unrelated line).
-// Lenient about numbering style (1. / 1) / **1.**) since Groq varies this.
-function parseNumberedSection(text, sectionHeader, n) {
-  const startIdx = text.indexOf(sectionHeader);
-  const sectionText = startIdx === -1 ? text : text.slice(startIdx + sectionHeader.length);
-  const lines = sectionText.split('\n').map(l => l.trim()).filter(Boolean);
-  const results = [];
-  for (let i = 0; i < n; i++) {
-    const re = new RegExp(`^[\\*\\-\\s]*${i + 1}\\s*[.):]\\s*(.+)`);
-    const line = lines.map(l => l.match(re)).find(Boolean);
-    results.push(line ? line[1].replace(/\*\*/g, '').trim() : null);
-  }
-  return results;
-}
+const parseNumberedSection = quality.section;
 
 // Returns, per sentence: a short Pexels search keyword AND a much richer,
 // sentence-specific AI-image scene description. AI generation isn't limited
@@ -1700,7 +1577,7 @@ SCENES: ప్రతి వాక్యానికి 15-25 పదాల దృ
 - పైన ఇచ్చిన **మూలం fact లోని నిర్దిష్ట పేర్లు/వస్తువులు/సంఖ్యలనే** వాడు — స్క్రిప్ట్ వాక్యం అస్పష్టంగా ఉన్నా, మూలం fact లో ఉన్న నిర్దిష్ట విషయాన్నే keyword/scene లో పెట్టు (ఉదా. మూలంలో "గ్రీన్‌ల్యాండ్ సొరచేప" అని ఉంటే, కేవలం "shark" అని కాకుండా "Greenland shark" అనే వాడు).
 - పదాలు direct గా అనువదించకు, నిజమైన దృశ్యం రాయి (ఉదా. వైద్య "గుండె" కి "heart" వద్దు — romance ఫోటోలు వస్తాయి — "doctor checking heart with stethoscope" రాయి). భావోద్వేగాలను/నైరూప్య భావనలను (mystery, importance) మాటలుగా వాడకు, దృశ్యంగా చూపించు.
 - మనుషులు కనిపించే scene అయితే, దేశం చెప్పకపోతే ఎప్పుడూ "Indian"/"South Indian" నేపథ్యం వాడు, Western look వద్దు. (జంతువులు/వస్తువులు/ప్రదేశాలకి ఇది వర్తించదు — అవి ఎక్కడివైతే అక్కడివే చూపించు.)
-- **చివరి వాక్యం ఎప్పుడూ "ఫాలో చేయండి" అనే channel CTA** (fact లో భాగం కాదు) — దీనికి fact subject తో సంబంధం లేని generic "social media follow/notification" దృశ్యం వాడు (ఉదా. "phone screen notification bell", "hand tapping follow button on smartphone", "social media app icons glowing") — fact యొక్క literal keyword వాడకు.${outlineContext}
+- ఫాలో లేదా సబ్‌స్క్రైబ్ దృశ్యం చేర్చకు. చివరి వాక్యం కూడా కథలో భాగమే.${outlineContext}
 
 వాక్యాలు:
 ${numbered}
@@ -1804,18 +1681,7 @@ function generateHFSpaceVideo(prompt, savePath, timeoutMs = 40000) {
 // (or null on total failure) so buildVideo knows whether to loop/trim a
 // real clip or apply a Ken-Burns pan/zoom to a still.
 async function fetchImagesPerSentence(sentences, category, outline) {
-  let character, keywords, scenes;
-  try {
-    const result = await getSentenceKeywords(sentences, outline);
-    character = result.character;
-    keywords = result.keywords;
-    scenes = result.scenes;
-  } catch (e) {
-    log('WARNING: per-sentence keyword generation failed, all slides will use the generic category query. ' + e.message);
-    character = null;
-    keywords = sentences.map(() => null);
-    scenes = sentences.map(() => null);
-  }
+  const {character, keywords, scenes} = await getSentenceKeywords(sentences, outline);
 
   // A simple deterministic hash of the character description, used as the
   // Pollinations seed for every scene — same starting noise pattern nudges
@@ -1842,16 +1708,10 @@ async function fetchImagesPerSentence(sentences, category, outline) {
   const clips = [];
   const usedVideoIds = new Set();
   const usedPexelsIds = new Set(); // avoid repeating the same stock photo within this video
-  // Tracked so the caller can decide what to do about it — previously this
-  // only ever showed up as a per-sentence log line nobody watches in an
-  // automated cron run, indistinguishable from a correct match in the final
-  // video.
-  let fallbackKeywordCount = 0;
+  let imageServiceAvailable = true;
   for (let i = 0; i < sentences.length; i++) {
-    const usedFallbackKeyword = !keywords[i];
-    if (usedFallbackKeyword) fallbackKeywordCount++;
-    const keyword = keywords[i] || FALLBACK_KEYWORDS[category];
-    const sceneBase = scenes[i] || keyword;
+    const keyword = keywords[i];
+    const sceneBase = scenes[i];
     const scene = character ? `${character}. ${sceneBase}` : sceneBase;
     log(`Sentence ${i} ("${sentences[i].slice(0, 40)}...") -> keyword: "${keyword}" | AI scene: "${scene.slice(0, 60)}..."`);
 
@@ -1862,6 +1722,7 @@ async function fetchImagesPerSentence(sentences, category, outline) {
       clips.push({ path: result.path, type: 'video' });
     };
     const tryAIImage = async () => {
+      if (!imageServiceAvailable) throw new Error('Image provider unavailable this run');
       // Space out back-to-back Pollinations calls — firing one per sentence
       // with zero delay is what triggered its rate limit on real runs
       // (every call after the first came back 429). A short proactive gap
@@ -1869,7 +1730,12 @@ async function fetchImagesPerSentence(sentences, category, outline) {
       if (i > 0) await sleep(3000);
       const aiPath = path.join(WORK_DIR, `ai_image_${i}.jpg`);
       const style = preferAIImageFirst ? 'illustration' : 'photo';
-      await generateAIImage(scene, aiPath, characterSeed, style);
+      try {
+        await generateAIImage(scene, aiPath, characterSeed, style);
+      } catch (error) {
+        if (/HTTP (401|402|403)/.test(error.message)) imageServiceAvailable = false;
+        throw error;
+      }
       log(`  -> AI-generated image succeeded for sentence ${i}.`);
       clips.push({ path: aiPath, type: 'image' });
     };
@@ -1924,7 +1790,7 @@ async function fetchImagesPerSentence(sentences, category, outline) {
 
     // 3) Pexels stock photo — last resort.
     try {
-      const result = await fetchImagesWithFallback(keyword, 1, category, i, usedPexelsIds);
+      const result = await fetchImages(keyword, 1, i, usedPexelsIds);
       clips.push({ path: result.paths[0], type: 'image' });
       result.ids.forEach(id => usedPexelsIds.add(id));
     } catch (e) {
@@ -1932,7 +1798,7 @@ async function fetchImagesPerSentence(sentences, category, outline) {
       clips.push(null);
     }
   }
-  return { clips, fallbackKeywordCount };
+  return { clips };
 }
 
 // Renders one still image as a short Ken-Burns (slow zoom) video clip.
@@ -2103,7 +1969,7 @@ function buildVideo(mediaItems, audioPath, customDurations, ctaDuration) {
   // The CTA button only appears while the CTA line is actually being
   // spoken (the closing few seconds), not for the whole video — computed
   // from the CTA sentence's own measured audio duration.
-  const ctaStartTime = ctaDuration ? Math.max(0, duration - ctaDuration) : duration; // fallback: never shown if unknown
+  const ctaStartTime = ctaDuration ? Math.max(0, duration - 0.3 - ctaDuration) : duration; // fallback: never shown if unknown
   log(`CTA button will appear starting at ${ctaStartTime.toFixed(2)}s`);
 
   const n = mediaItems.length;
@@ -2495,78 +2361,19 @@ async function main() {
   let imageDurations = sentenceDurations.map((d, i) => i < sentenceDurations.length - 1 ? d + silenceGap : d);
   let imageSentences = allSentences.slice();
 
-  // Pull the closing CTA sentence out — a stock/AI photo search for "like
-  // share subscribe" wouldn't mean anything, so its time is folded into the
-  // last content sentence's slide instead. The CTA is always the actual
-  // LAST sentence (appended programmatically in generateContent) — check
-  // that specific position first, rather than findIndex's first-match,
-  // which could misfire if the model ever mentions "సబ్‌స్క్రైబ్" earlier
-  // in the script despite being told not to.
-  let ctaAudioDuration = 0; // used later to time-gate the on-screen CTA button
-  const lastIdx = imageSentences.length - 1;
-  const ctaIndex = (lastIdx >= 0 && imageSentences[lastIdx].includes('సబ్‌స్క్రైబ్'))
-    ? lastIdx
-    : imageSentences.findIndex(s => s.includes('సబ్‌స్క్రైబ్'));
-  if (ctaIndex !== -1) {
-    const ctaDur = imageDurations[ctaIndex] || 0;
-    ctaAudioDuration = ctaDur;
-    imageSentences.splice(ctaIndex, 1);
-    imageDurations.splice(ctaIndex, 1);
-    if (imageDurations.length > 0) {
-      imageDurations[imageDurations.length - 1] += ctaDur;
-    } else {
-      imageSentences = [allSentences[ctaIndex]];
-      imageDurations = [ctaDur];
-    }
-  }
+  const ctaAudioDuration = quality.takeClosing(imageSentences, imageDurations);
 
-  // Cap distinct images at 10 (Pexels/Pollinations call budget + render
-  // time) — merge any extra trailing sentences' screen time into the last
-  // kept slide. Each sentence's own audio was still generated naturally.
-  // Raised from 6 (set when videos ran ~25-30s) now that videos run
-  // ~55-63s with typically 8-10 sentences — the old cap forced ~9-10s per
-  // scene, well past the 2-3s pacing that retention research favors for
-  // Shorts. 10 lets a typical script's sentences each get their own visual.
-  const MAX_SLIDES = 10;
-  if (imageSentences.length > MAX_SLIDES) {
-    const extraDuration = imageDurations.slice(MAX_SLIDES - 1).reduce((a, b) => a + b, 0);
-    imageSentences = imageSentences.slice(0, MAX_SLIDES - 1).concat([imageSentences[imageSentences.length - 1]]);
-    imageDurations = imageDurations.slice(0, MAX_SLIDES - 1).concat([extraDuration]);
-  }
+  if (imageSentences.length > 16) throw new Error('Too many scenes for a single Short');
 
   log(`Fetching one content-matched image per sentence (${imageSentences.length} sentences)...`);
-  const { clips: rawImagePaths, fallbackKeywordCount } = await fetchImagesPerSentence(imageSentences, category, outline);
+  const { clips: rawImagePaths } = await fetchImagesPerSentence(imageSentences, category, outline);
 
-  // Drop any sentence whose image totally failed, redistributing its share
-  // of time to the remaining successful slides so there's no dead/black gap.
-  // droppedSentenceCount is tracked for the visual-quality gate below — a
-  // dropped sentence means that beat of the narration has NO matching
-  // visual at all, previously invisible beyond a per-sentence log line.
-  const imagePaths = [];
-  const keptDurations = [];
-  let droppedSentenceCount = 0;
-  for (let i = 0; i < rawImagePaths.length; i++) {
-    if (rawImagePaths[i]) {
-      imagePaths.push(rawImagePaths[i]);
-      keptDurations.push(imageDurations[i]);
-    } else {
-      droppedSentenceCount++;
-    }
+  if (rawImagePaths.some(item => !item) || rawImagePaths.length !== imageDurations.length) {
+    throw new Error('Unmatched narration. Do not shift unrelated clips onto missing scenes.');
   }
-  if (imagePaths.length === 0) {
-    log('WARNING: every per-sentence image failed — falling back to one generic image for the whole video.');
-    const fallbackResult = await fetchImagesWithFallback(FALLBACK_KEYWORDS[category], 1, category, 999);
-    imagePaths.push({ path: fallbackResult.paths[0], type: 'image' });
-    keptDurations.push(imageDurations.reduce((a, b) => a + b, 0));
-  } else {
-    // Redistribute any dropped sentences' time proportionally across the survivors.
-    const totalKept = keptDurations.reduce((a, b) => a + b, 0);
-    const totalIntended = imageDurations.reduce((a, b) => a + b, 0);
-    if (totalKept > 0 && totalKept < totalIntended) {
-      const scale = totalIntended / totalKept;
-      for (let i = 0; i < keptDurations.length; i++) keptDurations[i] *= scale;
-    }
-  }
+  const imagePaths = rawImagePaths;
+  const keptDurations = imageDurations;
+
   // buildVideo internally targets getAudioDuration(audioPath) + 0.3 as the
   // total video length — add that same small buffer to the last slide so
   // the sum of our durations matches exactly.
@@ -2575,38 +2382,11 @@ async function main() {
   const { outPath: videoPath, placeholderCount } = buildVideo(imagePaths, audioPath, keptDurations, ctaAudioDuration);
   validateFinalVideo(videoPath, audioPath);
 
-  // Visual-quality gate. Two severities, previously both silent beyond a log
-  // line an automated cron run never surfaces:
-  // - A placeholder clip (a flat color card standing in for a slide whose
-  //   encoding failed) is unambiguously broken — the existing per-clip
-  //   redistribution has no way to hide a card that's actually on screen —
-  //   so this always fails the run. Rare by construction (only reached
-  //   after a valid source file already passed size/ffprobe checks).
-  // - Every sentence's image failing (the imagePaths.length===0 branch
-  //   above, now recovered with ONE generic image stretched across the
-  //   whole video) is a severe, system-level failure, not a per-sentence
-  //   fluke — also always fails the run rather than shipping a single
-  //   static image for 60-80 seconds.
-  // - A PARTIAL drop (some sentences failed, most succeeded) is different:
-  //   the redistribution above was specifically designed to make this
-  //   imperceptible (durations rebalanced across survivors, no dead gap),
-  //   so failing the whole run over one absorbed slide would be far more
-  //   disruptive than the defect itself — this is downgraded to a visible
-  //   warning instead, avoiding the kind of over-aggressive hard-reject
-  //   that already caused a real regression once this session (run #285).
-  const allSentencesDropped = droppedSentenceCount > 0 && droppedSentenceCount === rawImagePaths.length;
-  if (allSentencesDropped || placeholderCount > 0) {
-    throw new Error(`Visual quality gate failed: ${droppedSentenceCount} of ${rawImagePaths.length} sentence(s) had no usable image/video at all, and ${placeholderCount} slide(s) fell back to a blank placeholder card — refusing to upload a video with missing/broken visuals.`);
-  }
-  if (droppedSentenceCount > 0) {
-    log(`⚠️ WARNING: ${droppedSentenceCount} of ${rawImagePaths.length} sentence(s) had no usable image/video and were dropped — their time was redistributed to neighboring slides, so the video has fewer distinct visuals than sentences.`);
-  }
-  // A fallback keyword (generic category search term instead of a sentence-
-  // specific one) is a milder defect — the slide still has a real, on-topic-
-  // ish image, just less precisely matched — so this is surfaced as a clear
-  // warning rather than blocking the upload over it.
-  if (fallbackKeywordCount > 0) {
-    log(`⚠️ WARNING: ${fallbackKeywordCount} sentence(s) used a generic fallback image keyword instead of a sentence-specific one (per-sentence keyword parsing failed) — those slides' visuals may be less precisely matched to their narration.`);
+  if (placeholderCount) throw new Error('Blank placeholder detected.');
+  // Branch experiments cannot use the legacy public uploader or write its state.
+  if (process.env.GITHUB_REF !== 'refs/heads/main') {
+    log('Review-only legacy draft: skipping upload, thumbnail and state changes.');
+    return;
   }
 
   const videoId = await uploadToYouTube(

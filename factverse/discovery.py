@@ -18,7 +18,7 @@ def widths(source):
     plain = ' '.join(html.unescape(re.sub('<[^>]+>', ' ', source)).split())
     found = {}
     for name, (lo,hi) in {'Earth':(12750,12760), **{k:v[2] for k,v in GIANTS.items()}}.items():
-        pattern = (rf'\b{name} is the [^.]+\. [^.]*?equatorial diameter of (?:about )?'
+        pattern = (rf'\b{name}(?:, [^.,]+,)? is the [^.]+\. [^.]*?equatorial diameter of (?:about )?'
                    r'[\d,]+ miles\s*\((?:about )?([\d,]+) kilometers\)')
         matches = set(re.findall(pattern,plain))
         if len(matches)==1:
@@ -41,7 +41,7 @@ def build(name, values):
     return Story('width-'+name.lower(), f'{tel} వెడల్పు ఎన్ని భూములతో సమానం?',
         'earth_space', name+' equatorial diameter', SIZES,
         f'{name} {planet:,} km / Earth {earth:,} km = {ratio:.3f} at the equator. Round to {n}.', (
-            Cue('guess', f'మన భూమిని {obj} పక్కన పెడితే ఎలా కనిపిస్తుందో చూద్దామా?',
+            Cue('guess', f'{tel} పక్కన మన భూమి ఎంత చిన్నగా కనిపిస్తుందో చూద్దామా?',
                 f'భూమి పక్కన {tel} ఎంత పెద్దగా ఉంటుంది?'),
             Cue('measure', 'రెండింటి మధ్య భాగంలో, ఒక అంచు నుంచి మరో అంచు వరకు కొలుద్దాం.',
                 'భూమధ్యరేఖ దగ్గర వ్యాసాన్ని పోల్చుదాం.'),
