@@ -9,10 +9,11 @@ from urllib.error import HTTPError, URLError
 PUB = ('https://www.ebi.ac.uk/europepmc/webservices/rest/search?'
        'query=EXT_ID%3A20923048%20AND%20SRC%3AMED&format=json&resultType=core')
 NASA = 'https://science.nasa.gov/venus/venus-facts/'
+SIZES = 'https://science.nasa.gov/solar-system/planet-sizes-and-locations-in-our-solar-system/'
 
 
 def get(url):
-    if url not in (PUB, NASA):
+    if url not in (PUB, NASA, SIZES):
         raise ValueError('Unexpected source')
     for n in range(3):
         try:

@@ -86,6 +86,10 @@ STORIES = (PRICE, VENUS)
 def validate(story, approved):
     if approved.get(story.slug) != story.fingerprint():
         raise ValueError('Unreviewed change to evidence, Telugu copy or shot plan')
+    validate_copy(story)
+
+
+def validate_copy(story):
     if not 4 <= len(story.cues) <= 16 or story.cues[-1].shot != 'subscribe':
         raise ValueError('Missing closing shot or invalid scene count')
     if story.cues[0].speech.startswith('మీకు తెలుసా'):
