@@ -4,6 +4,10 @@ on:
     branches: [test/factverse-telugu-preview]
     paths:
       - 'factverse/**'
+      - 'preview-quality*.js'
+      - 'index.js'
+      - 'runtime_llm_router.js'
+      - 'narration_quality_guard_v14.js'
       - '.github/workflows/factverse-preview.yml'
 permissions:
   contents: read
@@ -22,20 +26,21 @@ jobs:
       - name: Prepare Telugu shaping and encoding
         run: |
           sudo apt-get update -qq -o Acquire::Retries=3
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-core fonts-dejavu-core python3-pil python3-numpy libraqm0
+          sudo apt-get install -y -qq --no-install-recommends g++ ffmpeg fonts-noto-core fonts-dejavu-core python3-pil python3-numpy libraqm0
           /usr/bin/python3 -c 'from PIL import features; assert features.check("raqm")'
           fc-match 'Noto Sans Telugu'
+          g++ -std=c++17 -O3 -shared -fPIC factverse/globe.cpp -o factverse/globe.so
+          /usr/bin/python3 factverse/materials.py
       - name: Test and check read-only inputs
         run: |
           node --check index.js
           node --check runtime_llm_router.js
           node --check narration_quality_guard_v14.js
           node --test preview-quality.test.js
-          /usr/bin/python3 -m unittest discover -s factverse -k PreviewTests -v
-      - name: Compare short Telugu reads
-        env:
-          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: /usr/bin/python3 factverse/variants.py
+          /usr/bin/python3 -m unittest discover -s factverse -v
+          /usr/bin/python3 factverse/preview.py --verify
+      - name: Render reviewed Telugu previews
+        run: /usr/bin/python3 factverse/preview.py --render
       - name: Check production state is untouched
         if: always()
         run: git diff --exit-code -- state.json last-article.json

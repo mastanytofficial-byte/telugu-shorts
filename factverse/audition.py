@@ -1,16 +1,10 @@
 """Optional editorial audition. Use unique cache keys per line, artist and rate."""
-from hashlib import sha256
 from pathlib import Path
 import json
-from speech import voice, delivery, RATE, write
+from speech import voice, delivery, key, RATE, write
 from stories import STORIES, validate
 from discovery import build, GIANTS, widths
 from evidence import SIZES, get, check
-
-
-def key(story,cue):
-    artist,pace = delivery(story,cue)
-    return sha256(f'{artist}-{pace}-{cue.speech}'.encode()).hexdigest()[:24]
 
 
 def audition(folder,only=None):

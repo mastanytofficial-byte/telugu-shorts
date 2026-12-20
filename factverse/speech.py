@@ -1,5 +1,8 @@
 """One request per idea, retry transient failures only. Never expose request headers."""
 import io
+import subprocess
+from functools import lru_cache
+from hashlib import sha256
 import json
 import os
 import time
@@ -59,17 +62,6 @@ def write(path, x):
         out.writeframes((np.clip(x, -.999, .999)*32767).astype('<i2').tobytes())
 
 
-def tracks(story, cache=None):
-    for i, cue in enumerate(story.cues):
-        p = Path(cache) / (story.fingerprint() + f'-{i}.wav') if cache else None
-        x = decode(p.read_bytes()) if p and p.is_file() else voice(cue.speech)
-        if p and not p.is_file():
-            p.parent.mkdir(parents=True, exist_ok=True)
-            write(p,x)
-        print(f'{story.slug} / {cue.shot}  {len(x)/RATE:.2f}s', flush=True)
-        yield x
-
-
 def delivery(story, cue):
     artist = {'price':'Leda', 'venus':'Fenrir'}.get(story.slug,'Sadachbia')
     if story.slug=='width-saturn':
@@ -80,3 +72,48 @@ def delivery(story, cue):
     if cue.shot=='subscribe':
         pace += .04
     return artist,round(pace,3)
+
+
+TAKES=Path(__file__).with_name('takes')
+
+
+def key(story,cue):
+    artist,pace = delivery(story,cue)
+    return sha256(f'{artist}-{pace}-{cue.speech}'.encode()).hexdigest()[:24]
+
+
+@lru_cache(maxsize=6)
+def read_take(file,digest):
+    raw=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(file),'-f','s16le',
+                                 '-ac','1','-ar',str(RATE),'-'])
+    return np.frombuffer(raw,dtype='<i2').astype(float)/32768
+
+
+def tracks(story,folder=TAKES):
+    # Render only exact reviewed readings. A fresh synthesis goes through audition first.
+    manifest=(folder/'lines.json').read_bytes()
+    expected=json.loads(Path(__file__).with_name('reviewed.json').read_text())['_takes']
+    if sha256(manifest).hexdigest()!=expected:
+        raise ValueError('Line timing or voice mapping changed since review')
+    index=json.loads(manifest)
+    verified={}
+    for cue in story.cues:
+        k=key(story,cue)
+        if k not in index['lines']:
+            raise ValueError('Audition the changed line before rendering '+cue.shot)
+        file,start,end=index['lines'][k]
+        if file not in verified:
+            path=folder/(file+'.opus')
+            digest=index['checksums'][file]
+            if sha256(path.read_bytes()).hexdigest()!=digest:
+                raise ValueError('Recording changed since listening review')
+            verified[file]=read_take(path,digest)
+        track=verified[file]
+        if not 0<=start<end<=len(track):
+            raise ValueError('Invalid bounds on '+cue.shot)
+        x=track[start:end]
+        if not .56<len(x)/RATE<4.8 or np.max(np.abs(x))<.045:
+            raise ValueError('Check narration on '+cue.shot)
+        if np.mean(np.abs(x)>.999)>.001:
+            raise ValueError('Clipped recording')
+        yield x

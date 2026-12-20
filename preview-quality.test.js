@@ -72,3 +72,29 @@ test('Narration guard accepts a short connected script after a JSON failure',asy
   assert.ok(text.includes(beats.reveal));
   assert.ok(text.split(/\s+/).length<85);
 });
+
+test('Discard an unrelated planet even if generic search terms match',()=>{
+  const rows=[{id:22,alt:'Venus planet in space'}, {id:21,alt:'Jupiter planet in space'}];
+  assert.deepEqual(quality.relevant(rows,'venus planet space',new Set()),[rows[0]]);
+  assert.deepEqual(quality.relevant(rows,'beautiful vertical footage with motion',new Set()),[]);
+});
+
+test('Block invalid timing and multiple closing lines without mutating good entries',()=>{
+  const end='సబ్‌స్క్రైబ్ చేయండి!';
+  for(const bad of [[0,2],[1,NaN],[1,-1],[1,Infinity]]){
+    const lines=['అలాగే',end];
+    assert.throws(()=>quality.takeClosing(lines,bad));
+    assert.equal(lines.length,2);
+  }
+  assert.throws(()=>quality.takeClosing(['అలాగే',end,end],[1,2,3]));
+});
+
+test('All categories reject long greetings, repeated lines and unreadable narration',()=>{
+  const ok=['ఏది చవక?', 'ఈ రెండు షర్టులూ చూడండి.', 'ధర ఒక్కటే.',
+            'తేడా పాత ధరలో ఉంది.', 'దాంతో పోల్చి చూస్తాం.', 'దీన్నే యాంకరింగ్ అంటారు.'];
+  assert.equal(quality.narrationIssue(ok),'');
+  for(const bad of ['మొదటి ౨ షర్టులు','ఈ shirt ఎంత','మీకు తెలుసా?', 'తేడా పాత ధరలో ఉంది!',
+                    'సబ్‌స్క్రైబ్ చేయండి', 'చాలా '.repeat(10)]){
+    assert.ok(quality.narrationIssue([bad,...ok.slice(1)]),bad);
+  }
+});

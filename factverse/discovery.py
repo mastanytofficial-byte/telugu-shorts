@@ -44,7 +44,8 @@ def build(name, values):
         'earth_space', name+' equatorial diameter', SIZES,
         f'{name} {planet:,} km / Earth {earth:,} km = {ratio:.3f} at the equator. Round to {n}.', (
             Cue('guess', 'మన భూమి ఇంత చిన్నదా?', 'ఇంత చిన్నదా?'),
-            Cue('pullback', f'ఇదిగో, మన భూమి పక్కనే {tel}!', f'{tel}'),
+            Cue('pullback', ('మన భూమి పక్కన శని గ్రహాన్ని చూడండి!' if name=='Saturn'
+                             else f'ఇదిగో, మన భూమి పక్కనే {tel}!'), tel),
             Cue('measure', 'ఇటు నుంచి అటు దాకా, ఎన్ని భూములు పడతాయంటారు?', 'అడ్డంగా ఎన్ని భూములు?'),
             Cue('earth', 'భూముల్ని ఇలా పక్కపక్కన పెడదాం.', 'భూమి వెడల్పు'),
             Cue('row', 'ఒకటి, రెండు, మూడు... లెక్కపెడుతున్నారా?', 'లెక్కపెట్టండి!'),

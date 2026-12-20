@@ -75,6 +75,19 @@ def validate(story, approved):
     validate_copy(story)
 
 
+# An exact edit review and independent structural checks serve different purposes.
+CUTS = {
+    'price': 'choice offer scan same anchor tag compare name ask subscribe',
+    'venus': 'planet puzzle reveal orbit year turn spin gap difference subscribe',
+    'width': 'guess pullback measure earth row result scale subscribe',
+}
+REVEALS = {
+    'price': ('name',r'యాంకరింగ్'),
+    'venus': ('difference',r'పద్దెనిమిది|(?<![0-9])18(?![0-9])'),
+    'width': ('result',r'నాలుగు|తొమ్మిది|పదకొండు|(?<![0-9])(?:4|9|11)(?![0-9])'),
+}
+
+
 def validate_copy(story):
     if not 4 <= len(story.cues) <= 16 or story.cues[-1].shot != 'subscribe':
         raise ValueError('Missing closing shot or invalid scene count')
@@ -85,6 +98,15 @@ def validate_copy(story):
         raise ValueError('One short call to action at the end')
     if len({c.caption.strip() for c in story.cues}) != len(story.cues):
         raise ValueError('Repeated screen copy')
+    family = 'width' if story.slug.startswith('width-') else story.slug
+    cuts = [cue.shot for cue in story.cues]
+    if family not in CUTS or cuts!=CUTS[family].split():
+        raise ValueError('The shot sequence does not match the explanation')
+    answer,pattern = REVEALS[family]
+    before = story.title+' '+' '.join(c.speech+' '+c.caption for c in story.cues[:cuts.index(answer)])
+    reveal = story.cues[cuts.index(answer)]
+    if re.search(pattern,before) or not all(re.search(pattern,s) for s in (reveal.speech,reveal.caption)):
+        raise ValueError('Check when the answer is spoken and shown')
     shots = set()
     for cue in story.cues:
         if cue.shot in shots or not 2 <= len(cue.speech.split()) <= 11:
@@ -98,11 +120,13 @@ def validate_copy(story):
 
 def choose(stories, state, already_previewed=()):
     """Preview queue never advances the production rotation."""
-    seen = {t.casefold() for topics in state.get('usedTopics', {}).values() for t in topics}
+    def normalized(s):
+        return ' '.join(re.sub(r'[^0-9a-zఀ-౿]+',' ',s.casefold()).split())
+    seen = {normalized(t) for topics in state.get('usedTopics', {}).values() for t in topics}
     recent = state.get('recentRuns', [])
-    prior = set(state.get('usedTitles', [])) | {x['title'] for x in recent}
+    prior = {normalized(t) for t in state.get('usedTitles', [])} | {normalized(x['title']) for x in recent}
     last_category = recent[-1]['category'] if recent else None
-    candidates = [s for s in stories if s.topic.casefold() not in seen and s.title not in prior
+    candidates = [s for s in stories if normalized(s.topic) not in seen and normalized(s.title) not in prior
                   and s.slug not in already_previewed]
     if not candidates:
         return None

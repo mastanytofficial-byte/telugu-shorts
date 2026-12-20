@@ -15,7 +15,7 @@ ROOT = Path(__file__).parent / 'maps'
 
 def prepare(folder=ROOT):
     folder.mkdir(parents=True, exist_ok=True)
-    digests = {}
+    expected = json.loads(Path(__file__).with_suffix('.json').read_text())
     (folder/'CREDITS.txt').write_text(CREDIT+'\n')
     for name in MAPS:
         url = ORIGIN+'2k_'+name+'.jpg'
@@ -25,19 +25,24 @@ def prepare(folder=ROOT):
                 if not path.exists():
                     with urlopen(url,timeout=20) as response:
                         data = response.read(4_000_000)
+                    if hashlib.sha256(data).hexdigest() != expected[name]:
+                        raise ValueError('Planet texture changed, check the source and its credit')
                     path.write_bytes(data)
+                if hashlib.sha256(path.read_bytes()).hexdigest() != expected[name]:
+                    raise OSError('Cache mismatch')
                 with Image.open(path) as im:
-                    assert im.format=='JPEG' and im.size==(2048,1024), (im.size, im.format)
+                    if im.format!='JPEG' or im.size!=(2048,1024):
+                        raise ValueError('Expected a 2k planet texture')
                     im.load()
-                digests[name]=hashlib.sha256(path.read_bytes()).hexdigest()
-                print(name, digests[name], flush=True)
+                print(name, 'map verified', flush=True)
                 break
-            except (OSError, AssertionError) as error:
+            except OSError as error:
                 path.unlink(missing_ok=True)
                 print(name,type(error).__name__,str(error)[:100],flush=True)
+                if i == 2:
+                    raise
                 time.sleep(i+1)
-    (folder/'sources.json').write_text(json.dumps(digests,indent=2)+'\n')
 
 
 if __name__=='__main__':
-    prepare(Path('previews/maps'))
+    prepare()

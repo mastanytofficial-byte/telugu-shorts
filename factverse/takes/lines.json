@@ -1,0 +1,202 @@
+{
+  "lines": {
+    "2db29f8ebfb72dfd4754d197": [
+      "price",
+      0,
+      37668
+    ],
+    "96155ffce96dbaed7b288546": [
+      "price",
+      42468,
+      66075
+    ],
+    "91a671d1bcb375b978a1c57b": [
+      "price",
+      70875,
+      103920
+    ],
+    "102b4847c94ac216c026407f": [
+      "price",
+      108720,
+      181592
+    ],
+    "77595d70d3cd3ec714430626": [
+      "price",
+      186392,
+      252029
+    ],
+    "9d89b52ab10c4297144c4db9": [
+      "price",
+      256829,
+      326844
+    ],
+    "e660203b80b8046aeda81662": [
+      "price",
+      331644,
+      414653
+    ],
+    "a5527bcc349037900da68082": [
+      "price",
+      419453,
+      456094
+    ],
+    "830403df27e91a5844e2f28e": [
+      "price",
+      460894,
+      528963
+    ],
+    "415f4a7ad9e311dda3c67f55": [
+      "price",
+      533763,
+      584720
+    ],
+    "313a2a6e92a52937f0313ece": [
+      "venus",
+      0,
+      27153
+    ],
+    "135f57a7ad203479a297a24b": [
+      "venus",
+      31953,
+      128807
+    ],
+    "35394e58fcb0dc2c75cb97c7": [
+      "venus",
+      133607,
+      161527
+    ],
+    "10e8f8d7e88493d6a9ad8da3": [
+      "venus",
+      166327,
+      264193
+    ],
+    "9097e0fee7cd671d39553fea": [
+      "venus",
+      268993,
+      344566
+    ],
+    "fc1a03da93e5474fd8cafb78": [
+      "venus",
+      349366,
+      393931
+    ],
+    "ff4725ca82e05962d9acb415": [
+      "venus",
+      398731,
+      463628
+    ],
+    "29905de370a38f76de791351": [
+      "venus",
+      468428,
+      556040
+    ],
+    "26dd36d53b1414a5c9de3f21": [
+      "venus",
+      560840,
+      612785
+    ],
+    "77c88a3f5df85dd2f48610ab": [
+      "venus",
+      617585,
+      667459
+    ],
+    "cd59db7f320a06ec0aa0e689": [
+      "width-jupiter",
+      0,
+      33386
+    ],
+    "1b1695000d92323d66d44fb5": [
+      "width-jupiter",
+      38186,
+      96408
+    ],
+    "4e171b04c4077cff23b9f528": [
+      "width-jupiter",
+      101208,
+      166505
+    ],
+    "cc677dbae30577fccc9e2ac5": [
+      "width-jupiter",
+      171305,
+      229890
+    ],
+    "39bef1373d2ad3b1f47d1529": [
+      "width-jupiter",
+      234690,
+      333510
+    ],
+    "ce8bc6e7d530c0515c53a843": [
+      "width-jupiter",
+      338310,
+      379950
+    ],
+    "2f6415f57c7d0a7419747ee9": [
+      "width-jupiter",
+      384750,
+      474750
+    ],
+    "82cae5ed1e7358f2b4c7c954": [
+      "width-jupiter",
+      479550,
+      529006
+    ],
+    "44b2bd48034afa14eabec9cf": [
+      "width-neptune",
+      0,
+      70418
+    ],
+    "46049b785542aef6b0b551d4": [
+      "width-neptune",
+      75218,
+      115181
+    ],
+    "c7f9dbba318489da9af721ce": [
+      "width-uranus",
+      0,
+      58532
+    ],
+    "a09fce829f42f628765636d8": [
+      "width-saturn",
+      0,
+      32933
+    ],
+    "e780d8f3df0fc26efd55fd0b": [
+      "width-saturn",
+      37733,
+      104203
+    ],
+    "f7f96a43699a2643c98ff1e8": [
+      "width-saturn",
+      109003,
+      179147
+    ],
+    "97a2489934c26157d53133aa": [
+      "width-saturn",
+      183947,
+      238485
+    ],
+    "3b102b0ad7119753378be0ce": [
+      "width-saturn",
+      243285,
+      302463
+    ],
+    "9737bf1d59af07834dc892d3": [
+      "width-saturn",
+      307263,
+      358172
+    ],
+    "b6be09bf3dd7e31c253bf238": [
+      "width-saturn",
+      362972,
+      449753
+    ]
+  },
+  "checksums": {
+    "price": "b77679117001b36dcee2352daf1d75060cf2c925976df2fcfa70da9d85661817",
+    "venus": "f32d1550eeadbe78ee078010ffaf2f7e9f995ac31d15e277399244568b91677e",
+    "width-jupiter": "c9f15e667dfb6a500b800cc2403079ae21b714a8f413a4ab2d8c1f6485d08a2f",
+    "width-saturn": "717e8a3c0b4a6973b483fce771175693b914934ae2dd800994c8a7ac978b14fc",
+    "width-neptune": "698c5579baba8c842af4077a14f64657206700ca7cbef9e88e6003036a3bbe89",
+    "width-uranus": "b2a01ab4fb1603257276f76431ebf96eb4a91311f67f9fafa3171282902e2d4a"
+  }
+}

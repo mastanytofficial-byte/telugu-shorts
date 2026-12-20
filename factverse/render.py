@@ -6,34 +6,12 @@ import subprocess
 from tempfile import TemporaryDirectory
 import numpy as np
 from art import frame, W, H
-from speech import RATE, write
+from speech import RATE, write, delivery, key
+from materials import CREDIT
+from audio import score
 
 FPS = 25
 SAMPLES = RATE // FPS
-
-
-def score(n, hits, space):
-    """Original soft plucked arpeggio with gentle emphasis at scene boundaries."""
-    x = np.zeros(n)
-    def note(start, hz, gain, decay):
-        start = round(start*RATE)
-        seg = x[start:start+int(decay*6*RATE)]
-        t = np.arange(len(seg))/RATE
-        phase = 2*np.pi*hz*t
-        seg += gain * np.minimum(t*65,1)*np.exp(-t/decay)*(np.sin(phase)+.13*np.sin(2*phase))
-    chords = [(146.83,220,277.18,369.99),(110,164.81,246.94,329.63),
-              (130.81,196,261.63,329.63),(98,146.83,220,293.66)]
-    pulse = .43 if space else .3125
-    for i,start in enumerate(np.arange(0,n/RATE,pulse)):
-        chord = chords[(i//8)%4]
-        if i%8==0:
-            note(start,chord[0],.018,.68)
-        if i%8 in (0,3,4,6):
-            note(start,chord[(0,1,2,3,1,2,2,1)[i%8]]*2,.011,.30 if space else .18)
-    for i,h in enumerate(hits):
-        note(h,659 if i%2 else 880,.019,.074)
-    x *= np.minimum(1,np.arange(n)[::-1]/(RATE*.45))
-    return x
 
 
 def timeline(story, tracks):
@@ -42,26 +20,31 @@ def timeline(story, tracks):
     spans, chunks = [], []
     start = 0
     for i,(cue,track) in enumerate(zip(story.cues,tracks)):
-        if not np.isfinite(track).all() or np.max(np.abs(track)) < .02:
+        if not len(track) or not np.isfinite(track).all() or np.max(np.abs(track)) < .02:
             raise ValueError('Invalid voice recording')
         # Match levels per complete thought while leaving headroom for music.
         gain = min(2, .12/np.sqrt(np.mean(track**2)), .84/np.max(np.abs(track)))
         voice = track*gain
-        gap = .38 if cue.shot=='subscribe' else (.25 if cue.speech.endswith('?') else .15)
-        lead = int(.085*RATE) if i==0 else 0
+        gap = .28 if cue.shot=='subscribe' else (.18 if cue.speech.endswith('?') else .085)
+        if cue.shot in ('row','gap','scan'):
+            gap=.27
+        lead = int(.048*RATE) if i==0 else 0
         frames = int(np.ceil((lead+len(track)+gap*RATE)/SAMPLES))
-        if frames < FPS*.9 or frames > FPS*8.6:
+        if i==0 and frames>FPS*2:
+            raise ValueError('The hook takes too long')
+        if frames < FPS*.9 or frames > FPS*4.95 or (cue.shot=='subscribe' and frames>FPS*3.25):
             raise ValueError('Review cue length: '+cue.shot)
         chunks.append(np.pad(voice,(lead,frames*SAMPLES-len(track)-lead)))
         spans.append((cue,start,start+frames))
         start += frames
-    if not 12 <= start/FPS <= 60:
+    if not 12 <= start/FPS <= 35:
         raise ValueError('Review total running time')
     v = np.concatenate(chunks)
-    bed = score(len(v),[s/FPS for _,s,_ in spans],story.category=='earth_space')
-    if np.linalg.norm(bed) > .2*np.linalg.norm(v):
+    bed = score(story,spans,FPS,v)
+    if not .045*np.linalg.norm(v)<np.linalg.norm(bed) < .2*np.linalg.norm(v):
         raise ValueError('Music is masking speech')
     mix = v+bed
+    mix *= min(1.,.92/np.max(abs(mix)))
     if np.max(abs(mix))>.98:
         raise ValueError('Mix is clipping')
     return spans,mix
@@ -72,7 +55,23 @@ def timestamp(t):
     return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
 
 
-def validate(path, expected):
+def inspect_picture(frames,spans):
+    # Look at decoded pictures, excluding the caption strip and the logo.
+    if len(frames)!=spans[-1][-1]:
+        raise ValueError('Missing frames in the decoded preview')
+    results={}
+    for cue,a,b in spans:
+        sample=frames[a:b].astype(np.float32)
+        contrast=sample.std(axis=(1,2)).min()
+        motion=np.abs(sample-sample[0]).mean(axis=(1,2)).max()
+        if contrast<5 or motion<.45:
+            raise ValueError('Blank or static shot: '+cue.shot)
+        results[cue.shot]=dict(contrast=round(float(contrast),2),motion=round(float(motion),2))
+    return results
+
+
+def validate(path, spans):
+    expected=spans[-1][-1]
     streams = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams',
                          '-of','json',str(path)]))['streams']
     v, = [s for s in streams if s['codec_type']=='video']
@@ -81,7 +80,9 @@ def validate(path, expected):
         raise ValueError('Unexpected stream format')
     if int(v['nb_frames'])!=expected or abs(float(a['duration'])-expected/FPS)>.08:
         raise ValueError('Audio/video duration mismatch')
-    subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(path),'-f','null','-'],check=True)
+    pictures=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(path),'-an',
+        '-vf','crop=640:640:28:180,scale=64:64:flags=area,format=gray','-f','rawvideo','-'])
+    motion=inspect_picture(np.frombuffer(pictures,dtype='uint8').reshape(-1,64,64),spans)
     # Check the decoded AAC, including inter-sample peaks introduced by encoding.
     measured = subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',str(path),'-vn','-af',
         'loudnorm=I=-16:TP=-2:LRA=7:print_format=json','-f','null','-'],
@@ -92,9 +93,18 @@ def validate(path, expected):
     if not (-20 <= loudness <= -13 and -25 <= peak <= -.5):
         raise ValueError('Review output loudness or true peak before release')
     print(path.name, expected, 'frames',expected/FPS,'seconds, decode OK',flush=True)
+    return dict(lufs=loudness,true_peak_db=peak,frames=expected,pictures=motion)
 
 
 def render(story,tracks,output,source):
+    if (source.get('status')!='live-match' or source.get('publish') is not False
+            or source.get('fingerprint')!=story.fingerprint() or source.get('source')!=story.source
+            or source.get('finding')!=story.finding):
+        raise ValueError('Require the matching reviewed source first')
+    if story.slug.startswith('width-'):
+        from discovery import build
+        if build(story.slug.split('-')[1].title(),source['widths']) != story:
+            raise ValueError('Planet artwork and narration disagree')
     spans,mix = timeline(story,tracks)
     total = spans[-1][-1]
     output = Path(output)
@@ -110,24 +120,26 @@ def render(story,tracks,output,source):
                 '160k','-aac_coder','fast','-af','loudnorm=I=-16:TP=-2:LRA=7,aresample=48000,'
                 'alimiter=limit=0.60:attack=5:release=80:level=false:latency=true,asetpts=N/SR/TB,'
                 f'atrim=end_sample={total*48000//FPS}','-movflags','+faststart',
-                '-metadata','title='+story.title,'-metadata','comment='+story.source,str(path)]
+                '-metadata','title='+story.title,'-metadata','comment='+story.source+(' | '+CREDIT if story.category=='earth_space' else ''),str(path)]
         with subprocess.Popen(args,stdin=subprocess.PIPE) as enc:
             for cue,start,end in spans:
                 for j in range(start,end):
                     p = (j-start)/(end-start)
                     shot = frame(story,cue,p,j/FPS,j/total,source.get('widths'))
-                    if j == int(start+.7*(end-start)) and cue.shot in ('offer','planet','result'):
+                    if j == int(start+.7*(end-start)) and cue.shot in ('choice','reveal','result'):
                         shot.save(tmp/(story.slug+'.jpg'),quality=93)
                     enc.stdin.write(shot.tobytes())
             enc.stdin.close()
             if enc.wait()!=0:
                 raise RuntimeError('Encoder failed')
-        validate(path,total)
+        metrics=validate(path,spans)
         captions = ''.join(f'{i+1}\n{timestamp(start/FPS)} --> {timestamp(end/FPS)}\n{c.speech}\n\n'
                            for i,(c,start,end) in enumerate(spans))
         (tmp/(story.slug+'.srt')).write_text(captions)
-        review = dict(source,title=story.title,seconds=total/FPS,shots=[
-            dict(shot=cue.shot,start=a/FPS,end=b/FPS,speech=cue.speech,caption=cue.caption)
+        review = dict(source,title=story.title,seconds=total/FPS,
+            measurements=metrics, map_credit=CREDIT if story.category=='earth_space' else None,shots=[
+            dict(shot=cue.shot,start=a/FPS,end=b/FPS,speech=cue.speech,caption=cue.caption,
+                 voice=delivery(story,cue)[0],take=key(story,cue))
             for cue,a,b in spans])
         (tmp/(story.slug+'.json')).write_text(json.dumps(review,ensure_ascii=False,indent=2))
         for suffix in ('.srt','.jpg','.json','.mp4'):
