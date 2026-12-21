@@ -23,6 +23,12 @@ The supported rotation is mindblowing, psychology, earth_space, animal, money, h
 
 Fresh free-form scripts carry a mandatory editorial hold in the test harness. Numeric profiles use measurement checks and all output on the branch is preview-only. Automated review can miss a subtle mistranslation or an inaccurate article. Visual similarity tests do not prove that a specific action occurred. Check the pronunciation, conclusion, image sequence and any qualifiers before considering activation.
 
+## Ending checks in version 5
+
+The opening must be a question. The final line must complete the thought with a spoken predicate. For generated stories the independent reviewer must quote the answer from line six, check its connection with the previous line and identify the visible result. A measured story is rebuilt from its original units before recording.
+
+All three sampled frames of the last shot must match its own cue. The wider subject cannot rescue that shot. Specific ambiguous scenes also require matching stock descriptions. The audio check compares the final 440 ms of voiced sound with the approved narration and requires 0.60–1.02 seconds of room after it. This detects an audio cut during mixing, but does not establish that a speech provider pronounced the last word correctly. Keep the separate listening check.
+
 ## Running checks on Ubuntu
 
 Install Node.js 20 and run from the repository root. The install script uses sudo for system packages. It builds a virtual environment and downloads the pinned local model. The tests below need no private credentials.

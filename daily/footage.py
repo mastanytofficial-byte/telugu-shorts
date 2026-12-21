@@ -53,9 +53,10 @@ def assemble(topic,shots,used,omit):
     # Reserve search capacity for the answer before the query limit is reached.
     queries=list(dict.fromkeys([topic.subject,shots[-1]['visual'].lower()]+[s['visual'].lower() for s in shots[:-1]]))
     if shots[-1]['visual']=='human brain':
-        queries.insert(2,'brain anatomy')
+        queries[2:2]=['brain animation','human brain model','brain scan']
     if shots[-1]['visual']=='river flowing into ocean':
-        queries.insert(2,'river mouth ocean')
+        queries=[topic.subject,shots[-1]['visual'],'river mouth ocean','river stream rocks',
+                 'rain falling on stones','river rocks','rocks in stream']
     if any(s.get('detail')=='calf' for s in shots):
         queries=list(dict.fromkeys(['baby '+topic.subject,topic.subject+' calf',topic.subject+' family']+queries))
     seen=set(used)|set(omit)
@@ -69,6 +70,8 @@ def assemble(topic,shots,used,omit):
             continue
         if results and not pool:print('Video host',urlparse(results[0]['video_files'][0]['link']).hostname,flush=True)
         picked=0
+        if query in ('river flowing into ocean','river mouth ocean','human brain','brain animation','human brain model','brain scan'):
+            results.sort(key=lambda item:not depicts(shots[-1],item.get('url','')))
         for item in results:
             if not species_ok(topic.subject,item.get('url','')):continue
             if item['id'] in seen or item.get('duration',0)<5:
@@ -136,16 +139,38 @@ def calf_clip(url):
     return bool(words & {'baby','babies','calf','calves','newborn','cria','juvenile','young','little','infant'})
 
 
+def depicts(shot,url):
+    # A match for "water" alone cannot establish a river mouth. Check stock
+    # descriptions as well as visual similarity for easily confused subjects.
+    cue=shot.get('visual','').lower()
+    words=set(re.findall(r'[a-z]+',urlparse(url).path.lower()))
+    if shot.get('detail')=='calf' and not calf_clip(url):
+        return False
+    if 'brain' in cue.split():
+        return bool(words & {'brain','brains','cerebrum'}) and not words.intersection(
+            {'gloves','nasal','nose','surgeon','surgery','dissection','skull','puzzle','zombie'})
+    if cue=='river flowing into ocean':
+        return bool(words & {'estuary','delta'}) or bool(
+            words & {'river','stream','rivers'} and words & {'sea','ocean','mouth','coast','beach'})
+    if cue in ('water over rocks','rocks in stream','river rocks'):
+        return bool(words & {'rock','rocks','rocky','pebble','pebbles','boulders','stones','stone','mossy'}) and not words.intersection(
+            {'ocean','sea','coast','shore','waves','beach','seaside'})
+    if cue=='bee collecting pollen':
+        return bool(words & {'flower','flowers','pollen','nectar','blossom','bloom','lavender','sunflower'})
+    if cue in ('bees on honeycomb','honeybees honeycomb'):
+        return not words.intersection({'harvesting','collecting','taking','person','inspecting'})
+    return True
+
+
 def render_with_replacements(topic,shots,items,pics,folder,spans,v,render):
     scores=matcher().score(topic,shots,pics)
     for i,shot in enumerate(shots):
-        if shot.get('detail')=='calf':
-            for j,item in enumerate(items):
-                if not calf_clip(item['url']):
-                    scores[0][i,j]=-1
+        for j,item in enumerate(items):
+            if not depicts(shot,item['url']):
+                scores[0][i,j]=-1
     blocked=set()
     renders=0
-    for attempt in range(8):
+    for attempt in range(14):
         ids=assign(*scores,blocked=blocked)
         chosen=[items[i] for i in ids]
         print('Selected clips',[x['url'].split('/')[-2] for x in chosen],flush=True)

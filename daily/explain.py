@@ -132,19 +132,19 @@ def distance_demo(im,p):
 def runoff(im,p):
     """Show the path of dissolved material even if the estuary is hard to see."""
     d=ImageDraw.Draw(im)
-    box(d,336,629,546,223,31,INK)
-    d.polygon([(93,632),(150,541),(204,607),(228,582),(290,632)],fill='#967f73')
-    d.polygon([(97,647),(150,575),(190,647)],fill='#c6aa90')
-    d.polygon([(390,638),(453,607),(574,607),(574,666),(390,666)],fill='#1a76a6')
+    box(d,336,684,546,213,31,INK)
+    d.polygon([(93,687),(150,596),(204,662),(228,637),(290,687)],fill='#967f73')
+    d.polygon([(97,702),(150,630),(190,702)],fill='#c6aa90')
+    d.polygon([(390,693),(453,662),(574,662),(574,721),(390,721)],fill='#1a76a6')
     def path(t):
-        return 153+t*390,627+14*sin(3*pi*t)+9*t
+        return 153+t*390,682+14*sin(3*pi*t)+9*t
     points=[path(j/100) for j in range(101)]
     d.line(points[:73],fill='#38aed1',width=20,joint='curve')
     for i in range(5):
         pos=min(1,max(0,1.6*p-i*.12))
         dot(d,*path(pos),7,GOLD)
     for x,label in [(155,'రాళ్లు'),(310,'నది'),(490,'సముద్రం')]:
-        put(im,x,700,label,34,WHITE,limit=164)
+        put(im,x,752,label,34,WHITE,limit=164)
     for x in (236,387):
-        d.line((x-13,700,x+13,700),fill=ICE,width=4)
-        d.polygon([(x+16,700),(x+3,692),(x+3,708)],fill=ICE)
+        d.line((x-13,752,x+13,752),fill=ICE,width=4)
+        d.polygon([(x+16,752),(x+3,744),(x+3,760)],fill=ICE)

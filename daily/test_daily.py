@@ -257,6 +257,20 @@ class Video(unittest.TestCase):
         scores[2,:]=.08
         with self.assertRaises(ValueError):vision.assign(scores,same,other,np.eye(6))
 
+    def test_shot_must_show_the_actual_result(self):
+        for cue,good,bad in [
+            ('human brain','a-rotating-human-brain','a-person-wearing-latex-gloves'),
+            ('river flowing into ocean','river-flowing-into-the-sea','some-ocean-waves'),
+            ('water over rocks','rocks-in-a-stream','waves-over-rocks-at-the-beach'),
+            ('bee collecting pollen','honeybee-on-a-flower','person-harvesting-honey')]:
+            self.assertTrue(footage.depicts({'visual':cue},good))
+            self.assertFalse(footage.depicts({'visual':cue},bad))
+        frame=Image.new('RGB',(244,218),'white')
+        frame.paste('red',(0,139,244,218))
+        self.assertEqual(cut.visible_area(frame,True).getpixel((100,100)),(255,255,255))
+        pixels=np.asarray(cut.visible_area(frame,True))
+        self.assertFalse(np.any(pixels[:,:,0]>pixels[:,:,1]))
+
     def test_calf_shots_cannot_use_an_adult_only_clip(self):
         self.assertFalse(footage.calf_clip('https://www.pexels.com/video/a-large-elephant-walking-17195993/'))
         self.assertTrue(footage.calf_clip('https://www.pexels.com/video/mother-and-calf-two-days-old-17593043/'))

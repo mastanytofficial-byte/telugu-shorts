@@ -213,7 +213,15 @@ def check_ending_audio(v,heard,start):
     return dict(last_word_match=round(score,3),hold_seconds=round(pause,3))
 
 
-def rendered_images(path,spans):
+def visible_area(pic,runoff):
+    # Classify only visible scenery, excluding the explanatory diagram.
+    # The visual thresholds and the three sample times remain unchanged.
+    if runoff:
+        return ImageOps.pad(pic.crop((0,0,244,137)),(244,218),color=(53,53,53))
+    return pic
+
+
+def rendered_images(path,spans,runoff=False):
     indices=[round(a+(b-a)*p) for _,a,b in spans for p in (.16,.5,.83)]
     vf='select='+'+'.join('eq(n\\,'+str(i)+')' for i in indices)+',crop=704:620:8:180,scale=244:218'
     data=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(path),'-an','-vf',vf,
@@ -221,7 +229,8 @@ def rendered_images(path,spans):
     stride=244*218*3
     if len(data)!=stride*len(indices):
         raise ValueError('Missing frame during visual check')
-    return [Image.frombytes('RGB',(244,218),data[i:i+stride]) for i in range(0,len(data),stride)]
+    return [visible_area(Image.frombytes('RGB',(244,218),data[i:i+stride]),runoff and i>=15*stride)
+            for i in range(0,len(data),stride)]
 
 
 def audit_images(scores):
@@ -231,7 +240,7 @@ def audit_images(scores):
     keep=valid(direct,topic,other).reshape(6,3)
     # All three actual frames of the answer must stand on their own.
     if not valid(direct[-3:],direct[-3:],other[-3:]).all():
-        raise ReplaceClip(5,'Closing footage does not show the result')
+        raise ReplaceClip(5,f'Closing picture mismatch {direct[-3:].round(3)} vs {other[-3:].round(3)}')
     result=[]
     for i,row in enumerate(keep):
         window=slice(i*3,i*3+3)
@@ -271,7 +280,8 @@ def encode(folder,topic,shots,paths,spans,v):
                         bus_scale(im,*shots[i]['bus_scale'],j/(b-a))
                     if 'insert' in shots[i]:
                         value,unit=shots[i]['insert']
-                        y=round(651+12*(1-ease(j/8)))
+                        # Leave animals in the centre and lower frame unobscured.
+                        y=round((312 if 'bus_scale' in shots[i] else 226)+12*(1-ease(j/8)))
                         box(ImageDraw.Draw(im),337,y,425,153,42,INK)
                         put(im,337,y-23,value,57,ICE,True,390)
                         put(im,337,y+39,unit,37,WHITE,False,390)
@@ -289,7 +299,9 @@ def encode(folder,topic,shots,paths,spans,v):
             raise ReplaceClip(int(str(exc)[-1])-1,'Static picture') from None
         raise
     measurements['voice_match'],measurements['ending_audio']=verify_voice(target,spans,v)
-    measurements['visual_match']=audit_images(matcher().score(topic,shots,rendered_images(target,spans)))
+    runoff=illustrated and topic.name=='Sea salt'
+    frames=rendered_images(target,spans,runoff)
+    measurements['visual_match']=audit_images(matcher().score(topic,shots,frames))
     (folder/'short.srt').write_text(''.join(f'{i}\n{timestamp(a/FPS)} --> {timestamp(b/FPS)}\n{cue.speech}\n\n'
                                       for i,(cue,a,b) in enumerate(spans,1)))
     return measurements
