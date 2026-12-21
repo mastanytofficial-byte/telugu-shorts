@@ -147,7 +147,7 @@ def geometry(ratio,n,shot,p):
         r+=7*sin(pi*p)
     elif shot in ('result','detail','payoff'):
         zoom=0
-        if shot=='result' and n==11:
+        if shot=='result' and n>4:
             zoom=ease((p-.48)/.52)
         elif shot=='detail':
             zoom=ease(p/.93)
@@ -243,12 +243,13 @@ def lineup(im,name,ratio,n,shot,p,t,number,age):
             flash(im,end,y-23,(1-age/13)*.68)
 
 
-def end_text(im,difference,rounded,p):
+def end_text(im,difference,rounded,p,n):
     # Keep the new information onscreen through the audio tail and include texture credit.
-    desc='మిగిలిన ఖాళీ' if difference>0 else 'అంచు దాటిన భాగం'
+    desc=f'{n} భూములు పెట్టినా' if difference>0 else 'నాలుగో భూమి'
     put(im,340,234,desc,52,WHITE,stroke=3)
-    put(im,340,678,'దాదాపు',48,WHITE,stroke=3)
-    put(im,340,788,f'{rounded:,} km',round(89+9*sin(pi*ease(p*3))),GOLD,True,573,3)
+    put(im,340,622,'దాదాపు',43,WHITE,stroke=3)
+    put(im,340,723,f'{rounded:,} km',round(89+9*sin(pi*ease(p*3))),GOLD,True,573,3)
+    put(im,340,831,'ఖాళీ మిగులుతుంది' if difference>0 else 'అంచు దాటుతుంది',51,WHITE,stroke=2)
     put(im,339,966,'3D maps adapted from Solar System Scope',20,WHITE,True,572,1)
     put(im,339,998,'solarsystemscope.com/textures   •   CC BY 4.0',19,WHITE,True,572,1)
 
@@ -291,7 +292,7 @@ def width(story,cue,p,t,values,markers,local):
             put(im,337,928,str(number),int(138+18*amp),GOLD,True,340,4)
             put(im,338,1033,'భూమి' if number==1 else 'భూములు',41,WHITE,stroke=2)
     elif shot=='payoff':
-        end_text(im,diff,round(abs(diff)/100)*100,p)
+        end_text(im,diff,round(abs(diff)/100)*100,p,n)
     elif shot=='result' and number<n:
         put(im,337,930,'ఇంకా చోటుందే!',62,ICE,stroke=2)
     else:

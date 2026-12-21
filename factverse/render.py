@@ -26,14 +26,16 @@ def timeline(story, tracks):
         # Match levels per complete thought while leaving headroom for music.
         gain = min(2, .12/np.sqrt(np.mean(track**2)), .84/np.max(np.abs(track)))
         voice = track*gain
-        gap = .28 if cue.shot=='subscribe' else (.18 if cue.speech.endswith('?') else .085)
+        gap = .60 if cue.shot=='subscribe' else (.18 if cue.speech.endswith('?') else .085)
         if cue.shot in ('gap','scan','pause'):
             gap=.27
+        if cue.shot in ('difference','name'):
+            gap=.40
         if story.slug.startswith('width-'):
             if cue.shot in GROUPS or cue.shot=='batch':
                 gap=.19
             elif cue.shot=='payoff':
-                gap=.53
+                gap=.68
             elif cue.shot in ('detail','result'):
                 gap=.235
             elif cue.shot=='earth':

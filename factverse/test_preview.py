@@ -207,6 +207,24 @@ class RenderTests(unittest.TestCase):
             self.assertIn(f'{round(abs(remainder)/100)*100:,}',story.cues[-1].caption)
             self.assertNotIn('సబ్',story.cues[-1].speech)
 
+    def test_distance_cannot_end_on_a_number_or_reverse_the_result(self):
+        for name in GIANTS:
+            story=build(name,VALUES)
+            final=story.cues[-1]
+            ending='అంచు దాటుతుంది' if name=='Neptune' else 'ఖాళీ మిగులుతుంది'
+            self.assertTrue(final.speech.endswith(ending+'.'))
+            self.assertTrue(final.caption.endswith(ending))
+            for old in ('దాదాపు రెండు వేల ఏడు వందల కిలోమీటర్లు!',
+                        final.speech.replace(ending,'ఉంటుంది')):
+                with self.assertRaises(ValueError):
+                    validate_copy(edit(story,-1,speech=old))
+            parts=list(tracks(story))
+            spans,_,_=timeline(story,parts)
+            _,a,b=spans[-1]
+            self.assertGreaterEqual((b-a)/FPS-len(parts[-1])/RATE,.64)
+        with self.assertRaises(ValueError):
+            validate_copy(edit(VENUS,-2,speech='సుమారు పద్దెనిమిది రోజులు!'))
+
     def test_crowded_or_missing_numbers_stop_the_render(self):
         s=build('Uranus',VALUES)
         parts=list(tracks(s))

@@ -43,7 +43,6 @@ PRICE = Story(
         Cue('tag', 'అక్కడ కొట్టేసిన ధర చూశారా? రెండు వేల రూపాయలు!', 'పాత ధర గుర్తుందా?'),
         Cue('compare', 'దాంతో పోలిస్తే, ఇప్పటి ధర తక్కువగా అనిపించొచ్చు.', 'పోలిక అక్కడే మొదలవుతుంది.'),
         Cue('name', 'దీన్నే యాంకరింగ్ అంటారు.', 'యాంకరింగ్'),
-        Cue('ask', 'ఇప్పుడు ఆ పాత ధర తీసేస్తే, ఏది ఎంచుకుంటారు?', 'ఇప్పుడేది కొంటారు?'),
         Cue('subscribe', 'మరిన్ని విశేషాలకు సబ్‌స్క్రైబ్ చేయండి!', 'సబ్‌స్క్రైబ్ చేయండి'),
     )
 )
@@ -61,7 +60,7 @@ VENUS = Story(
         Cue('turn', 'మరి తన చుట్టూ తాను తిరగడానికి?', 'తన చుట్టూ తాను?'),
         Cue('spin', 'దాదాపు రెండు వందల నలభై మూడు రోజులు!', 'సుమారు 243 రోజులు'),
         Cue('gap', 'అంటే, ఏడాది పూర్తయ్యాక కూడా ఇంకెన్ని రోజులు కావాలి?', 'ఇంకెన్ని రోజులు?'),
-        Cue('difference', 'సుమారు పద్దెనిమిది రోజులు!', 'ఇంకా దాదాపు 18 రోజులు!'),
+        Cue('difference', 'ఇంకా దాదాపు పద్దెనిమిది రోజులు పడతాయి.', 'ఇంకా దాదాపు 18 రోజులు పడతాయి.'),
         Cue('subscribe', 'మరిన్ని విశేషాలకు సబ్‌స్క్రైబ్ చేయండి!', 'సబ్‌స్క్రైబ్ చేయండి'),
     )
 )
@@ -77,10 +76,10 @@ def validate(story, approved):
 
 # An exact edit review and independent structural checks serve different purposes.
 CUTS = {
-    'price': 'choice offer scan same anchor tag compare name ask subscribe',
+    'price': 'choice offer scan same anchor tag compare name subscribe',
     'venus': 'planet puzzle reveal orbit year turn spin gap difference subscribe',
     'width-jupiter': 'guess measure earth batch pause result payoff',
-    'width-saturn': 'guess measure earth batch pause result detail payoff',
+    'width-saturn': 'guess measure earth batch pause result payoff',
     'width-neptune': 'guess measure earth first pause result detail payoff',
     'width-uranus': 'guess measure earth first pause result detail payoff',
 }
@@ -104,9 +103,12 @@ def validate_copy(story):
     if comparison:
         from counting import WORDS, GROUPS, COUNT
         n=COUNT[story.slug.split('-')[1].title()]
+        ending='అంచు దాటుతుంది' if story.slug=='width-neptune' else 'ఖాళీ మిగులుతుంది'
         if (not story.cues[0].speech.startswith(WORDS[n-2]+' భూములు') or
             not story.cues[0].caption.startswith(str(n-1)+' ') or
-            not story.cues[-1].speech.endswith('కిలోమీటర్లు!') or
+            not story.cues[-1].speech.endswith(ending+'.') or
+            not story.cues[-1].caption.endswith(ending) or
+            'కిలోమీట' not in story.cues[-1].speech or
             not story.cues[-1].speech.startswith('దాదాపు ') or any('సబ్' in c.speech for c in story.cues)):
             raise ValueError('Use a measurable challenge and end on a new finding')
         for cue in story.cues:
@@ -122,6 +124,8 @@ def validate_copy(story):
                     raise ValueError('Narration skips or repeats a number')
     elif any('సబ్' in c.speech for c in story.cues[:-1]) or 'సబ్‌స్క్రైబ్' not in story.cues[-1].speech:
         raise ValueError('One short call to action at the end')
+    if not comparison and not story.cues[-2].speech.endswith(('అంటారు.','పడతాయి.')):
+        raise ValueError('Resolve the question before the sign-off')
     if len({c.caption.strip() for c in story.cues}) != len(story.cues):
         raise ValueError('Repeated screen copy')
     family = story.slug

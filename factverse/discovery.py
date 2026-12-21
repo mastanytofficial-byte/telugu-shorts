@@ -68,8 +68,11 @@ def build(name, values):
         shots.append(Cue('detail','ఎంత బయటకి వచ్చిందో తెలుసా?','ఎంత బయటకి?'))
     else:
         shots.append(Cue('result',f'{NUMBER[n]} భూములు పెట్టినా, కాస్త ఖాళీ మిగిలింది!',f'{n} భూములు!'))
-        shots.append(Cue('detail','ఆ కాస్తా ఎంతో తెలుసా?','ఆ ఖాళీ ఎంత?'))
-    shots.append(Cue('payoff',f'దాదాపు {distance[rounded]} కిలోమీటర్లు!',f'దాదాపు {rounded:,} కిలోమీటర్లు!'))
+        if n<=4:
+            shots.append(Cue('detail','ఆ కాస్తా ఎంతో తెలుసా?','ఆ ఖాళీ ఎంత?'))
+    closing='కిలోమీటర్ల ఖాళీ మిగులుతుంది.' if diff>0 else 'కిలోమీటర్లు అంచు దాటుతుంది.'
+    label='ఖాళీ మిగులుతుంది' if diff>0 else 'అంచు దాటుతుంది'
+    shots.append(Cue('payoff',f'దాదాపు {distance[rounded]} {closing}',f'సుమారు {rounded:,} కి.మీ. {label}'))
     return Story('width-'+name.lower(),f'{tel} వెడల్పుకి {challenge} భూములు సరిపోతాయా?',
         'earth_space', name+' equatorial diameter', SIZES,
         f'{name} {planet:,} km / Earth {earth:,} km = {ratio:.3f} at the equator. '
