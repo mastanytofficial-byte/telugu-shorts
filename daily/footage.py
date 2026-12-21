@@ -53,7 +53,7 @@ def assemble(topic,shots,used,omit):
     # Reserve search capacity for the answer before the query limit is reached.
     queries=list(dict.fromkeys([topic.subject,shots[-1]['visual'].lower()]+[s['visual'].lower() for s in shots[:-1]]))
     if shots[-1]['visual']=='human brain':
-        queries[2:2]=['brain animation','human brain model','brain scan']
+        queries[2:2]=['brain animation','human brain model','brain scan','brain anatomy']
     if shots[-1]['visual']=='river flowing into ocean':
         queries=[topic.subject,shots[-1]['visual'],'river mouth ocean','river stream rocks',
                  'rain falling on stones','river rocks','rocks in stream']
@@ -148,7 +148,7 @@ def depicts(shot,url):
         return False
     if 'brain' in cue.split():
         return bool(words & {'brain','brains','cerebrum'}) and not words.intersection(
-            {'gloves','nasal','nose','surgeon','surgery','dissection','skull','puzzle','zombie'})
+            {'gloves','nasal','nose','surgeon','surgery','dissection','skull','puzzle','zombie','preserved','tissue','jar','specimen','blood','cadaver','laboratory','sliced','slice'})
     if cue=='river flowing into ocean':
         return bool(words & {'estuary','delta'}) or bool(
             words & {'river','stream','rivers'} and words & {'sea','ocean','mouth','coast','beach'})
@@ -168,6 +168,14 @@ def render_with_replacements(topic,shots,items,pics,folder,spans,v,render):
         for j,item in enumerate(items):
             if not depicts(shot,item['url']):
                 scores[0][i,j]=-1
+            elif shot.get('visual')=='human brain' and re.search(
+                    r'-(?:model|diagram|animation|animated|3d|digital|rendering|projection|hologram|illustration)-',
+                    '-'+urlparse(item['url']).path.lower()+'-'):
+                # Preference among already valid candidates, never a boost
+                # that could carry an unsuitable clip through either check.
+                from vision import valid
+                if valid(scores[0][i,j],scores[0][i,j],scores[2][j]):
+                    scores[0][i,j]+=.035
     blocked=set()
     renders=0
     for attempt in range(14):

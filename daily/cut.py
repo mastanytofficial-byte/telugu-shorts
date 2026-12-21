@@ -7,6 +7,7 @@ from PIL import Image,ImageDraw,ImageFilter,ImageOps
 from design import W,H,font,word,paste,imprint,ICE,GOLD,WHITE,ease,put,box,INK
 from speech import voice,RATE,write
 from render import validate,timestamp,FPS,SAMPLES
+from ending_audio import verify_voice,check_ending_audio
 from stories import Cue
 from footage import ReplaceClip
 from explain import diagram,bus_scale
@@ -177,51 +178,15 @@ def stream_clip(path,n):
         if proc.wait(): raise ValueError('Failed to decode source footage')
 
 
-def verify_voice(path,spans,v):
-    # Check *decoded* narration against all the original samples on the cut clock.
-    raw=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(path),'-vn',
-                                '-ac','1','-ar',str(RATE),'-f','f32le','-'])
-    heard=np.frombuffer(raw,'<f4')
-    scores=[]
-    for cue,a,b in spans:
-        length=(b-a)*SAMPLES
-        x=v[a*SAMPLES:b*SAMPLES]
-        y=heard[a*SAMPLES:b*SAMPLES].astype(float)
-        if len(y)!=length:
-            raise ValueError('Cut off audio')
-        score=float(x@y/(np.linalg.norm(x)*np.linalg.norm(y)+1.e-8))
-        if not score>.80:
-            raise ValueError(f'Missing, masked or shifted speech: {cue.shot} {score:.2f}')
-        scores.append(round(score,3))
-    return scores,check_ending_audio(v,heard,spans[-1][1]*SAMPLES)
-
-
-def check_ending_audio(v,heard,start):
-    # A good whole-sentence average can still hide a clipped final syllable.
-    active=np.flatnonzero(abs(v[start:])>.012)
-    if not len(active):
-        raise ValueError('Silent conclusion')
-    stop=start+int(active[-1])+1
-    pause=(len(v)-stop)/RATE
-    if not .60<=pause<=1.02 or stop-start<.48*RATE or len(heard)<stop:
-        raise ValueError('Missing speech or abrupt ending')
-    x=v[stop-round(.44*RATE):stop]
-    y=heard[stop-len(x):stop].astype(float)
-    score=float(x@y/(np.linalg.norm(x)*np.linalg.norm(y)+1.e-8))
-    if not score>.80:
-        raise ValueError('Last word is missing or masked')
-    return dict(last_word_match=round(score,3),hold_seconds=round(pause,3))
-
-
-def visible_area(pic,runoff):
+def visible_area(pic,diagram_at_bottom):
     # Classify only visible scenery, excluding the explanatory diagram.
     # The visual thresholds and the three sample times remain unchanged.
-    if runoff:
+    if diagram_at_bottom:
         return ImageOps.pad(pic.crop((0,0,244,137)),(244,218),color=(53,53,53))
     return pic
 
 
-def rendered_images(path,spans,runoff=False):
+def rendered_images(path,spans,diagram_at_bottom=False):
     indices=[round(a+(b-a)*p) for _,a,b in spans for p in (.16,.5,.83)]
     vf='select='+'+'.join('eq(n\\,'+str(i)+')' for i in indices)+',crop=704:620:8:180,scale=244:218'
     data=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(path),'-an','-vf',vf,
@@ -229,7 +194,7 @@ def rendered_images(path,spans,runoff=False):
     stride=244*218*3
     if len(data)!=stride*len(indices):
         raise ValueError('Missing frame during visual check')
-    return [visible_area(Image.frombytes('RGB',(244,218),data[i:i+stride]),runoff and i>=15*stride)
+    return [visible_area(Image.frombytes('RGB',(244,218),data[i:i+stride]),diagram_at_bottom and i>=15*stride)
             for i in range(0,len(data),stride)]
 
 
@@ -298,9 +263,9 @@ def encode(folder,topic,shots,paths,spans,v):
         if str(exc).startswith('Blank or static shot: line'):
             raise ReplaceClip(int(str(exc)[-1])-1,'Static picture') from None
         raise
-    measurements['voice_match'],measurements['ending_audio']=verify_voice(target,spans,v)
-    runoff=illustrated and topic.name=='Sea salt'
-    frames=rendered_images(target,spans,runoff)
+    measurements['voice_match'],measurements['ending_audio']=verify_voice(target,spans,v,SAMPLES)
+    diagram_at_bottom=illustrated and topic.name in ('Sea salt','How eyes see')
+    frames=rendered_images(target,spans,diagram_at_bottom)
     measurements['visual_match']=audit_images(matcher().score(topic,shots,frames))
     (folder/'short.srt').write_text(''.join(f'{i}\n{timestamp(a/FPS)} --> {timestamp(b/FPS)}\n{cue.speech}\n\n'
                                       for i,(cue,a,b) in enumerate(spans,1)))

@@ -2,7 +2,7 @@ name: Factverse daily dry run
 on:
   push:
     branches: [test/factverse-telugu-preview]
-    paths: ['daily/**', '.github/workflows/daily-proof.yml', 'index.js', 'runtime_llm_router.js']
+    paths: ['daily/**', 'factverse/ending_audio.py', '.github/workflows/daily-proof.yml', 'index.js', 'runtime_llm_router.js']
 permissions:
   contents: read
 concurrency:
@@ -37,9 +37,14 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           rc=0
-          npm start -- --preview animal human_body ocean food || rc=1
+          npm start -- --preview human_body ocean animal food || rc=1
           npm start -- --preview animal ocean --fresh || rc=1
           exit "$rc"
+      - name: Exercise a new Telugu script against live evidence without recording or publishing it
+        if: success()
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: .venv/bin/python -u daily/trial.py
       - name: Verify no state changes
         if: always()
         run: git diff --exit-code -- state.json last-article.json

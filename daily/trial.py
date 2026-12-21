@@ -1,0 +1,36 @@
+"""Exercise the actual free-form route without rendering or approving a new story."""
+import json
+import prepare
+from sources import topics,read,evidence,digest
+from editor import compose
+from closing import check
+
+
+def trial(state):
+    past=set(state.get('sourceDigests',[]))
+    # Independent from the four named samples. Avoid recycled evidence.
+    subjects=['Moon rotation','Hearing','Saturn rings']
+    available={topic.name:topic for category in ['earth_space','human_body'] for topic in topics(category)}
+    for name in subjects:
+        topic=available[name]
+        try:
+            selected=evidence([line for line in read(topic) if digest(line) not in past])
+            if len(selected)<2:raise ValueError('No new passage')
+            candidate=compose(topic,selected,state)
+            if candidate['writer']==candidate['reviewer']:
+                raise ValueError('Independent reviewer required')
+            for shot in candidate['shots']:
+                prepare.layout(shot['line'])
+            closing=check(candidate['shots'])
+            print('DRAFT FOR EDITOR',name,closing['question'],closing['answer'],closing['visual'])
+            print('REVIEW',candidate['writer'],candidate['reviewer'])
+            return True
+        except (RuntimeError,ValueError,KeyError,OSError) as err:
+            print('DRAFT HELD',name,str(err)[:170] if isinstance(err,(RuntimeError,ValueError)) else type(err).__name__)
+            if 'No usable response' in str(err):break
+    return False
+
+
+if __name__=='__main__':
+    if not trial(json.loads((prepare.ROOT/'state.json').read_bytes())):
+        print('::warning::No free-form draft passed. All free-form drafts remain on editorial hold.')

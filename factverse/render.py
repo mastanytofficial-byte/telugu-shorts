@@ -9,13 +9,14 @@ from art import frame, W, H
 from speech import RATE, write, delivery, key
 from materials import CREDIT
 from audio import score
+from ending_audio import verify_voice
 from counting import GROUPS, schedule
 
 FPS = 25
 SAMPLES = RATE // FPS
 
 
-def timeline(story, tracks):
+def timeline(story, tracks, *, include_voice=False):
     if len(story.cues)!=len(tracks):
         raise ValueError('Each shot needs speech')
     spans, chunks = [], []
@@ -60,6 +61,8 @@ def timeline(story, tracks):
     mix *= min(1.,.92/np.max(abs(mix)))
     if np.max(abs(mix))>.98:
         raise ValueError('Mix is clipping')
+    if include_voice:
+        return spans,mix,hits,v
     return spans,mix,hits
 
 
@@ -130,7 +133,7 @@ def render(story,tracks,output,source):
         from discovery import build
         if build(story.slug.split('-')[1].title(),source['widths']) != story:
             raise ValueError('Planet artwork and narration disagree')
-    spans,mix,hits = timeline(story,tracks)
+    spans,mix,hits,reference = timeline(story,tracks,include_voice=True)
     total = spans[-1][-1]
     output = Path(output)
     output.mkdir(parents=True,exist_ok=True)
@@ -160,6 +163,7 @@ def render(story,tracks,output,source):
             if enc.wait()!=0:
                 raise RuntimeError('Encoder failed')
         metrics=validate(path,spans)
+        metrics['voice_match'],metrics['ending_audio']=verify_voice(path,spans,reference,SAMPLES)
         captions = subtitles(spans,hits)
         (tmp/(story.slug+'.srt')).write_text(captions)
         count_events=[dict(number=n,frame=a+at,seconds=(a+at)/FPS,

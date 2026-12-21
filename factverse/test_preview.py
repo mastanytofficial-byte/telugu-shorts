@@ -34,6 +34,19 @@ def edit(s,i,**fields):
 
 
 class PreviewTests(unittest.TestCase):
+    def test_end_of_every_recording_survives_the_mix(self):
+        from ending_audio import check_ending_audio
+        for story in ALL:
+            with self.subTest(story=story.slug):
+                spans,mix,_,reference=timeline(story,list(tracks(story)),include_voice=True)
+                start=spans[-1][1]*(RATE//FPS)
+                self.assertGreater(check_ending_audio(reference,mix,start)['last_word_match'],.8)
+                altered=mix.copy()
+                end=np.flatnonzero(abs(reference)>.012)[-1]
+                altered[end-int(.4*RATE):]=0
+                with self.assertRaises(ValueError):
+                    check_ending_audio(reference,altered,start)
+
     def test_editorial_changes_need_review(self):
         approved = preview.reviews()
         for story in ALL:

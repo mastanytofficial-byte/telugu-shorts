@@ -265,6 +265,8 @@ class Video(unittest.TestCase):
             ('bee collecting pollen','honeybee-on-a-flower','person-harvesting-honey')]:
             self.assertTrue(footage.depicts({'visual':cue},good))
             self.assertFalse(footage.depicts({'visual':cue},bad))
+        for slug in ['preserved-brain-tissue','brain-in-a-jar','brain-surgery']:
+            self.assertFalse(footage.depicts({'visual':'human brain'},slug))
         frame=Image.new('RGB',(244,218),'white')
         frame.paste('red',(0,139,244,218))
         self.assertEqual(cut.visible_area(frame,True).getpixel((100,100)),(255,255,255))

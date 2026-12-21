@@ -10,6 +10,18 @@ def diagram(im,name,i,p):
         distance_demo(im,p)
     elif name=='Sea salt' and i==5:
         runoff(im,p)
+    elif name=='Sea salt' and i==2:
+        x,y=333,622
+        box(d,x,y,184,186,43,INK)
+        for u,v,r in [(-36,-26,25),(0,-39,34),(36,-24,23)]:
+            dot(d,x+u,y+v,r,WHITE)
+        box(d,x,y-17,101,30,12,WHITE)
+        for k in range(5):
+            u=x+(k-2)*22
+            v=y+10+round(48*((p*4+k*.43)%1))
+            d.line((u,v,u-4,v+13),fill=ICE,width=6)
+    elif name=='How eyes see' and i==5:
+        result(im,p)
     elif name=='Stroop effect' and (i<3 or i==5):
         box(d,343,490,446,202,38,WHITE)
         put(im,343,493,'ఎరుపు',107,'#0649cf')
@@ -148,3 +160,27 @@ def runoff(im,p):
     for x in (236,387):
         d.line((x-13,752,x+13,752),fill=ICE,width=4)
         d.polygon([(x+16,752),(x+3,744),(x+3,760)],fill=ICE)
+
+
+def result(im,p):
+    # A schematic continuation of the light/retina shot. The illuminated end
+    # of the optic nerve leads to a small example image in the last panel.
+    d=ImageDraw.Draw(im)
+    x,y=337,688
+    box(d,x,y,498,181,33,INK)
+    put(im,x-122,y+47,'సంకేతాలు',32,ICE,limit=180)
+    put(im,x+124,y+47,'దృశ్యం',32,WHITE,limit=170)
+    wave=[]
+    for j in range(125):
+        a=(j-90*p)%42
+        off=max(0,1-abs(a-17)/6)*-29+max(0,1-abs(a-25)/5)*15
+        wave.append((x-182+j,y-21+round(off)))
+    d.line(wave,fill=ICE,width=5,joint='curve')
+    d.line((x-26,y-25,x+22,y-25),fill=GOLD,width=6)
+    d.polygon([(x+32,y-25),(x+14,y-38),(x+14,y-12)],fill=GOLD)
+    box(d,x+124,y-25,135,91,15,'#284763')
+    r=ease(p*2.2)
+    for j in range(6):
+        angle=j*pi/3
+        dot(d,x+124+22*cos(angle)*r,y-25+22*sin(angle)*r,14*r,'#ff957f')
+    dot(d,x+124,y-25,15*r,GOLD)

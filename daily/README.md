@@ -21,6 +21,8 @@ The supported rotation is mindblowing, psychology, earth_space, animal, money, h
 4. Build the timeline from actual speech samples. Fit captions through Telugu font shaping, place them above the bottom controls, and lower the original music behind speech. Check the decoded video, loudness, peak, each speech segment and all caption timestamps.
 5. A separate Node check validates the files against the report, run and history. Tests simulate submissions in temporary directories. A missing or failed check leaves no new approved report for that story.
 
+The final draft-only step separately exercises the writer and independent reviewer using a new subject. It records a warning when no draft passes. It never records, approves or uploads a story.
+
 Fresh free-form scripts carry a mandatory editorial hold in the test harness. Numeric profiles use measurement checks and all output on the branch is preview-only. Automated review can miss a subtle mistranslation or an inaccurate article. Visual similarity tests do not prove that a specific action occurred. Check the pronunciation, conclusion, image sequence and any qualifiers before considering activation.
 
 ## Ending checks in version 5
