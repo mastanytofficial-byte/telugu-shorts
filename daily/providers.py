@@ -42,13 +42,13 @@ def groq(prompt,model='openai/gpt-oss-120b',limit=1700):
     body={'model':model,'messages':[{'role':'user','content':content}],
           'response_format':{'type':'json_object'},'temperature':.22,'max_completion_tokens':limit}
     if 'gpt-oss' in model:
-        body.update(reasoning_effort='low',include_reasoning=False)
+        body.update(reasoning_effort='medium' if model.endswith('120b') else 'low',include_reasoning=False)
     data=api('https://api.groq.com/openai/v1/chat/completions',body,
         {'Authorization':'Bearer '+os.environ['GROQ_API_KEY'].strip()})
     return obj(data['choices'][0]['message']['content'])
 
 
-WRITER=('openai/gpt-oss-120b','openai/gpt-oss-20b')
+WRITER=('openai/gpt-oss-120b',)
 READER=('openai/gpt-oss-20b','openai/gpt-oss-120b')
 
 

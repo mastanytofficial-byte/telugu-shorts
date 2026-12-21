@@ -76,4 +76,3 @@ def diagram(im,name,i,p):
         if i==4:
             d.line((x+81,y,x+163,y),fill=ICE,width=5)
             dot(d,x+83+79*((p*3)%1),y,11,GOLD)
-

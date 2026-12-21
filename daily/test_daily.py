@@ -16,6 +16,7 @@ import explain
 import footage
 import sources
 import vision
+import language
 
 
 def rows(category):
@@ -89,12 +90,38 @@ class Stories(unittest.TestCase):
         source=['first source sentence','second source sentence']
         story={'shots':rows('food')}
         ok={k:True for k in ('supported','telugu','coherent','safe','fresh')}
+        ok.update(answer=story['shots'][-1]['line'],translation=['A complete sentence']*6)
         with patch('editor.ask',side_effect=[(story,'writer'),({'supported':False},'reviewer'),
                                                (story,'writer'),(ok,'reviewer')]) as ask:
             result=editor.compose(topic,source,{})
         self.assertEqual(result['reviewer'],'reviewer')
         self.assertEqual(ask.call_args.kwargs['exclude'],'writer')
         self.assertEqual(len(result['references']),2)
+
+    def test_irrelevant_footage_and_garbled_telugu(self):
+        coral=next(t for t in sources.topics('ocean') if t.name=='Living corals')
+        animal=next(t for t in sources.topics('animal') if t.name=='Chameleon')
+        shots=rows('animal')
+        for topic,line in [(coral,'పాలకలు ఎలా పెరుగుతాయి?'),(animal,'రంగు ఎందుకు?')]:
+            shots[0]['line']=line
+            with self.assertRaises(ValueError):
+                language.natural(topic,shots)
+        shots[0]['line']='పగడాలు జంతువులా?'
+        shots[1]['line']='అవి ఆహారాన్ని నీటిలో పట్టుకుంటారు.'
+        with self.assertRaises(ValueError):language.natural(coral,shots)
+        for topic,detail in ((animal,'street perspective'),(coral,'skeleton')):
+            script=language.anchor(topic,[{'visual':detail}])
+            self.assertTrue(script[0]['visual'].startswith(topic.subject.lower()))
+
+    def test_reference_window_preserves_connected_sentences(self):
+        sentences=['The genus was first described in 1911.']*8+['The small animal floats because it stores air.']*7
+        self.assertEqual(sources.evidence(sentences),sentences[-7:])
+
+    def test_rotation_is_fresh_even_for_named_demonstrations(self):
+        with patch('prepare.queue',return_value=[next(sources.topics('food'))]),patch('prepare.candidate') as produce:
+            with tempfile.TemporaryDirectory() as tmp:
+                prepare.generate({'runCount':8},Path(tmp))
+                self.assertFalse(produce.call_args.kwargs['example'])
 
     def test_no_unreviewed_script_or_old_evidence(self):
         topic=next(sources.topics('food'))
@@ -172,4 +199,3 @@ class Video(unittest.TestCase):
     def test_foreign_stock_url_is_rejected(self):
         with self.assertRaises(ValueError):
             footage.download('https://example.com/video.mp4',100)
-

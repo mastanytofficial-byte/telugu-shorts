@@ -135,4 +135,3 @@ def render_with_replacements(topic,shots,items,pics,folder,spans,v,render):
             if renders>=4:raise
             blocked.add(ids[exc.index])
     raise ValueError('No complete set of suitable clips')
-

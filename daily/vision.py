@@ -73,7 +73,14 @@ class Matcher:
         labels=['a clear photo of '+s for s in labels]
         vectors=self.images(pics)
         scores=self.encode_text(labels)@vectors.T
-        return scores[:6],scores[6],scores[7:].max(axis=0),vectors
+        direct,subject,other=scores[:6],scores[6],scores[7:].max(axis=0)
+        # Fresh footage queries include the exact main subject. A generic detail
+        # (a road for 'perspective', a toy for 'skeleton') cannot pass on its own.
+        import re
+        prefix=' '.join(re.sub('[^A-Za-z -]',' ',topic.subject).lower().split())
+        if all(s['visual'].lower().startswith(prefix) for s in shots):
+            direct[:,(subject<.218)|(subject<other+.018)]=-1
+        return direct,subject,other,vectors
 
 
 @lru_cache(maxsize=1)
