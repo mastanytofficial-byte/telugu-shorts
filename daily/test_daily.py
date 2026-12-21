@@ -17,6 +17,7 @@ import footage
 import sources
 import vision
 import language
+import providers
 
 
 def rows(category):
@@ -122,6 +123,14 @@ class Stories(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 prepare.generate({'runCount':8},Path(tmp))
                 self.assertFalse(produce.call_args.kwargs['example'])
+
+    def test_only_retry_an_incomplete_object_once(self):
+        with patch('providers.groq',side_effect=[ValueError('incomplete'),{'ok':True}]) as send:
+            self.assertTrue(providers.ask('test',providers.WRITER)[0]['ok'])
+            self.assertEqual(send.call_count,2)
+        with patch('providers.groq',side_effect=ValueError('incomplete')) as send:
+            with self.assertRaises(RuntimeError):providers.ask('test',providers.WRITER)
+            self.assertEqual(send.call_count,2)
 
     def test_no_unreviewed_script_or_old_evidence(self):
         topic=next(sources.topics('food'))

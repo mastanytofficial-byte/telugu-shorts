@@ -11,7 +11,8 @@ def api(url, body, headers, attempts=2):
             with urlopen(req,timeout=55) as r:
                 return json.load(r)
         except HTTPError as e:
-            error_data=e.read(10000)
+            code=''
+            error_data=e.read(30000)
             if b'1010' in error_data or b'Cloudflare' in error_data:
                 print('Request denied by provider gateway')
             else:
@@ -19,6 +20,8 @@ def api(url, body, headers, attempts=2):
                     code=json.loads(error_data)['error'].get('code','unknown')
                     print('Provider error category',re.sub('[^a-zA-Z_0-9]','',str(code))[:40])
                 except Exception: pass
+            if e.code==400 and code=='json_validate_failed':
+                raise ValueError('Incomplete structured response') from None
             delay=e.headers.get('Retry-After','')
             seconds=float(delay) if re.fullmatch(r'\d+(?:\.\d+)?',delay) else 3
             if e.code not in (408,429,500,502,503,504) or seconds>18 or attempt==attempts-1:
@@ -42,7 +45,7 @@ def groq(prompt,model='openai/gpt-oss-120b',limit=1700):
     body={'model':model,'messages':[{'role':'user','content':content}],
           'response_format':{'type':'json_object'},'temperature':.22,'max_completion_tokens':limit}
     if 'gpt-oss' in model:
-        body.update(reasoning_effort='medium' if model.endswith('120b') else 'low',include_reasoning=False)
+        body.update(reasoning_effort='low',include_reasoning=False)
     data=api('https://api.groq.com/openai/v1/chat/completions',body,
         {'Authorization':'Bearer '+os.environ['GROQ_API_KEY'].strip()})
     return obj(data['choices'][0]['message']['content'])
@@ -57,7 +60,12 @@ def ask(prompt,models,exclude='',limit=1700):
     for model in models:
         if model==exclude:continue
         try:
-            result=groq(prompt,model=model,limit=limit)
+            try:
+                result=groq(prompt,model=model,limit=limit)
+            except (ValueError,IndexError,TypeError):
+                # Re-request a complete object. Never salvage a partial script.
+                result=groq(prompt+'\nStrict JSON only. Check that every object and array closes.',
+                            model=model,limit=limit+800)
             print('Editorial model',model,flush=True)
             return result,model
         except (ValueError, RuntimeError, KeyError, IndexError, TypeError) as err:
