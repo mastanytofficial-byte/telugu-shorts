@@ -1,0 +1,28 @@
+name: Factverse daily dry run
+on:
+  push:
+    branches: [test/factverse-telugu-preview]
+    paths: ['daily/**', '.github/workflows/daily-proof.yml']
+permissions:
+  contents: read
+jobs:
+  integration:
+    if: github.ref == 'refs/heads/test/factverse-telugu-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check public references, media services and Telugu voice options
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 daily/readiness.py
+      - uses: actions/upload-artifact@v4
+        with:
+          path: takes/*.wav
+          name: voice-audition
+          retention-days: 1
