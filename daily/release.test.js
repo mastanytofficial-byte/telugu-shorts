@@ -25,20 +25,21 @@ function make(t) {
   const state={runCount:211,usedTopics:{animal:['Turtle']},usedTitles:[],recentRuns:[],extra:'kept'};
   fs.writeFileSync(stateFile,JSON.stringify(state));
   const text=['చూసేది కళ్లా, మెదడా?','మొదట కాంతి కంట్లోకి వెళ్తుంది.', 'లెన్స్ కాంతిని రెటీనాపై కేంద్రీకరిస్తుంది.',
-    'కణాలు దాన్ని సంకేతాలుగా మారుస్తాయి.', 'అవి మెదడుకు చేరతాయి.', 'చిత్రంగా మార్చేది మెదడే!'];
-  const shots=text.map((line,i)=>({line,visual:'human eyes',ref:i<3?1:2,start:i*2,end:(i+1)*2,
+    'కణాలు దాన్ని సంకేతాలుగా మారుస్తాయి.', 'అవి మెదడుకు చేరతాయి.', 'మెదడు వాటిని దృశ్యంగా మారుస్తుంది.'];
+  const shots=text.map((line,i)=>({line,visual:i===5?'human brain':'human eyes',ref:i<3?1:2,start:i*2,end:(i+1)*2,
     media:{id:i+1,url:'https://www.pexels.com/video/eyes-'+i+'/',by:'A <credit>'}}));
   const stamp=x=>'00:00:'+String(x).padStart(2,'0')+',000';
   const srt=shots.map((s,i)=>(i+1)+'\n'+stamp(s.start)+' --> '+stamp(s.end)+'\n'+s.line+'\n\n').join('');
   const files={'short.mp4':'sample bytes','short.srt':srt,'cover.jpg':'cover'};
   for(const [k,v] of Object.entries(files))fs.writeFileSync(file(k),v);
-  const report={version:4,category:'human_body',run:env.GITHUB_RUN_ID,commit:env.GITHUB_SHA,ref:env.GITHUB_REF,
+  const report={version:5,category:'human_body',run:env.GITHUB_RUN_ID,commit:env.GITHUB_SHA,ref:env.GITHUB_REF,
     title:text[0],state:digest(JSON.stringify(state)),topic:'How eyes see',seconds:12,mode:'scheduled',
     source:'https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work',
     writer:'writer',reviewer:'reviewer',requires_editor:false,verified:Math.floor(Date.now()/1000),voice:'Achernar',
+    closing:{question:text[0],answer:text[5],visual:'human brain',ref:2},
     shots,references:[1,2].map(index=>({index,digest:digest(String(index))})),
     hashes:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,digest(v)])),
-    measurements:{lufs:-16,true_peak_db:-3.4,frames:300,
+    measurements:{ending_audio:{last_word_match:.95,hold_seconds:.74},lufs:-16,true_peak_db:-3.4,frames:300,
       pictures:Object.fromEntries(shots.map((_,i)=>['line'+(i+1),{contrast:20,motion:10}])),
       visual_match:shots.map(()=>[.27,.29,.3]),voice_match:shots.map(()=>.95)}};
   const save=()=>fs.writeFileSync(file('review.json'),JSON.stringify(report));
@@ -109,6 +110,9 @@ test('Broken files, approvals or mismatched subtitles never reach the client',as
 
 test('Every quality threshold and freshness check is enforced before publication',async t=>{
   for(const change of [
+    r=>delete r.closing,r=>r.version=4,r=>r.closing.answer=r.shots[3].line,
+    r=>r.shots[5].visual='eye',r=>r.closing.ref=1,r=>r.measurements.ending_audio.last_word_match=.3,
+    r=>r.measurements.ending_audio.hold_seconds=.2,r=>r.measurements.visual_match[5][2]=.19,
     r=>r.category='other',r=>r.requires_editor=true,r=>delete r.requires_editor,r=>r.verified-=4000,r=>r.verified+=100,r=>r.writer=r.reviewer,
     r=>r.run='old',r=>r.ref='refs/heads/test',r=>r.commit='bad',r=>r.mode='preview',
     r=>r.shots[1].media.id=1,r=>r.shots[2].start+=.2,r=>r.references.pop(),

@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'factverse'))
+import closing
 import measurements as measured
 from editions import EDITIONS,bind
 from editor import compose,validate
@@ -41,18 +42,23 @@ def candidate(topic,state,history,tmp,output,*,example=False):
     verified=measured.verify(topic,lines,info,state) if topic.url in measured.LABELS else validate(info,selected,state)
     if info['writer']==info['reviewer'] or verified!=shots:
         raise ValueError('Missing review or changed script')
+    info['closing']=closing.check(shots)
+    if 'focus' in info:
+        shots[-1]['focus']=info['focus']
     items,tiles=assemble(topic,shots,history,())
     tracks=narrate(topic.category,shots)
     spans,v=timed(shots,tracks)
     chosen,measurements=render_with_replacements(topic,shots,items,tiles,tmp,spans,v,encode)
     for s,(_,a,b),item in zip(shots,spans,chosen,strict=True):
         s.update(start=a/FPS,end=b/FPS,media={k:item[k] for k in ('id','url','by')})
+    if (closing.check(shots)!=info['closing'] or spans[-1][0].speech!=shots[-1]['line']):
+        raise ValueError('Final shot differs from the checked answer')
     if len(set(t['media']['id'] for t in shots))!=6:
         raise ValueError('Repeated footage')
     # An unconstrained language-model draft is a preview until someone checks
     # the actual Telugu and media. A clean encode cannot certify semantics.
     info['requires_editor']=info['writer'] not in ('live-fields-te','editorial-te')
-    info.update(version=4,title=shots[0]['line'],topic=topic.name,category=topic.category,
+    info.update(version=5,title=shots[0]['line'],topic=topic.name,category=topic.category,
                 source=topic.url,voice=VOICES[topic.category],seconds=spans[-1][-1]/FPS,
                 measurements=measurements,hashes={name:file_hash(tmp/name) for name in OUTPUT},
                 run=os.environ.get('GITHUB_RUN_ID','local'),commit=os.environ.get('GITHUB_SHA','local'),

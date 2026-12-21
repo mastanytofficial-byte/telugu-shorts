@@ -69,17 +69,28 @@ class Matcher:
         return unit(np.concatenate(out))
 
     def score(self,topic,shots,pics):
+        # Rate the closing image on its own query. The opening subject (e.g.
+        # an eye) cannot substitute for the answer (e.g. a brain).
+        focus=shots[-1].get('focus')
         labels=[s['visual'] for s in shots]+[topic.subject]+DISTRACTORS
+        if focus:
+            labels.append(focus)
         labels=['a clear photo of '+s for s in labels]
         vectors=self.images(pics)
         scores=self.encode_text(labels)@vectors.T
-        direct,subject,other=scores[:6],scores[6],scores[7:].max(axis=0)
+        direct,subject=scores[:6],scores[6]
+        other=scores[7:7+len(DISTRACTORS)].max(axis=0)
+        if focus:
+            direct[5,scores[-1]<np.maximum(.20,other+.01)]=-1
+        if 'brain' in shots[-1]['visual'].split() and 'eye' in topic.subject:
+            direct[5,direct[5]<=subject+.012]=-1
         # Fresh footage queries include the exact main subject. A generic detail
         # (a road for 'perspective', a toy for 'skeleton') cannot pass on its own.
         import re
         prefix=' '.join(re.sub('[^A-Za-z -]',' ',topic.subject).lower().split())
-        if all(s['visual'].lower().startswith(prefix) for s in shots):
-            direct[:,(subject<.218)|(subject<other+.018)]=-1
+        if all(s['visual'].lower().startswith(prefix) for s in shots[:5]):
+            stop=6 if shots[-1]['visual'].lower().startswith(prefix) else 5
+            direct[:stop,(subject<.218)|(subject<other+.018)]=-1
         return direct,subject,other,vectors
 
 
@@ -96,8 +107,10 @@ def valid(direct,subject,other):
 def assign(shots,subject,other,vectors,blocked=()):
     # Hardest shot first. Do not silently shift later shots to fill a gap.
     matches=valid(shots,subject,other)
+    matches[5]&=valid(shots[5],shots[5],other)
     matches[:,list(blocked)]=False
     ranking=1.22*shots+.14*subject-.24*other
+    ranking[5]=1.36*shots[5]-.24*other
     chosen=[None]*6
     taken=[]
     for i in sorted(range(6),key=lambda k: (int(matches[k].sum()), k)):

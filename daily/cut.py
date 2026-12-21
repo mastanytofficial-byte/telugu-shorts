@@ -15,7 +15,7 @@ VOICES={'mindblowing':'Sadachbia','psychology':'Achernar','earth_space':'Algieba
         'animal':'Algieba','money':'Sadachbia','history':'Algieba','human_body':'Achernar',
         'technology':'Algieba','food':'Achernar','ocean':'Sadachbia'}
 PACES=(1.105,1.065,1.03,1.08,1.065,1.025)
-GAPS=(.17,.11,.22,.095,.15,.46)
+GAPS=(.17,.11,.22,.095,.20,.68)
 
 
 def narrate(category,shots,say=voice):
@@ -23,7 +23,7 @@ def narrate(category,shots,say=voice):
     tracks=[]
     for i,shot in enumerate(shots):
         x=say(shot['line'],artist=artist,pace=PACES[i])
-        target=2.22 if i==0 else 4.55
+        target=2.22 if i==0 else (4.38 if i==5 else 4.55)
         if len(x)>target*RATE:
             x=say(shot['line'],artist=artist,pace=min(1.17,PACES[i]+.08))
         tracks.append(x)
@@ -38,7 +38,7 @@ def timed(shots,tracks):
     for i,(shot,x) in enumerate(zip(shots,tracks,strict=True)):
         text=shot['line']
         duration=len(x)/RATE
-        limit=2.31 if i==0 else 4.59
+        limit=2.31 if i==0 else (4.45 if i==5 else 4.59)
         if not .64<=duration<=limit or len(text.split())/duration>4.55 or len(text)/duration>22:
             raise ValueError(f'Unnatural pace at shot {i+1}: {duration:.2f}s')
         rms=np.sqrt(np.mean(x*x))
@@ -85,7 +85,7 @@ def mix(v,spans,category):
     voiced=np.minimum(1,np.sqrt(np.mean(v.reshape(-1,hop)**2,axis=1))/.044)
     duck=1-.64*np.convolve(voiced,np.ones(11)/11,mode='same')
     backing*=np.interp(np.arange(n),np.arange(len(duck))*hop,duck)
-    backing*=np.minimum(1,np.arange(n)[::-1]/(.42*RATE))
+    backing*=np.minimum(1,np.arange(n)[::-1]/(.62*RATE))
     backing*=.127*np.linalg.norm(v)/max(1.e-9,np.linalg.norm(backing))
     if not .08*np.linalg.norm(v)<np.linalg.norm(backing)<.16*np.linalg.norm(v):
         raise ValueError('Unbalanced music')
@@ -193,7 +193,24 @@ def verify_voice(path,spans,v):
         if not score>.80:
             raise ValueError(f'Missing, masked or shifted speech: {cue.shot} {score:.2f}')
         scores.append(round(score,3))
-    return scores
+    return scores,check_ending_audio(v,heard,spans[-1][1]*SAMPLES)
+
+
+def check_ending_audio(v,heard,start):
+    # A good whole-sentence average can still hide a clipped final syllable.
+    active=np.flatnonzero(abs(v[start:])>.012)
+    if not len(active):
+        raise ValueError('Silent conclusion')
+    stop=start+int(active[-1])+1
+    pause=(len(v)-stop)/RATE
+    if not .60<=pause<=1.02 or stop-start<.48*RATE or len(heard)<stop:
+        raise ValueError('Missing speech or abrupt ending')
+    x=v[stop-round(.44*RATE):stop]
+    y=heard[stop-len(x):stop].astype(float)
+    score=float(x@y/(np.linalg.norm(x)*np.linalg.norm(y)+1.e-8))
+    if not score>.80:
+        raise ValueError('Last word is missing or masked')
+    return dict(last_word_match=round(score,3),hold_seconds=round(pause,3))
 
 
 def rendered_images(path,spans):
@@ -212,10 +229,13 @@ def audit_images(scores):
     match,topic,other,vec=scores
     direct=match[np.arange(6).repeat(3),np.arange(18)]
     keep=valid(direct,topic,other).reshape(6,3)
+    # All three actual frames of the answer must stand on their own.
+    if not valid(direct[-3:],direct[-3:],other[-3:]).all():
+        raise ReplaceClip(5,'Closing footage does not show the result')
     result=[]
     for i,row in enumerate(keep):
         window=slice(i*3,i*3+3)
-        focus=np.maximum(direct[window],topic[window])
+        focus=direct[window] if i==5 else np.maximum(direct[window],topic[window])
         if not row[1] or row.sum()<2 or min(focus)<.18:
             raise ReplaceClip(i,'Picture mismatch '+str(focus.round(3)))
         if any(vec[i*3+1]@vec[j*3+1]>.973 for j in range(i)):
@@ -268,7 +288,7 @@ def encode(folder,topic,shots,paths,spans,v):
         if str(exc).startswith('Blank or static shot: line'):
             raise ReplaceClip(int(str(exc)[-1])-1,'Static picture') from None
         raise
-    measurements['voice_match']=verify_voice(target,spans,v)
+    measurements['voice_match'],measurements['ending_audio']=verify_voice(target,spans,v)
     measurements['visual_match']=audit_images(matcher().score(topic,shots,rendered_images(target,spans)))
     (folder/'short.srt').write_text(''.join(f'{i}\n{timestamp(a/FPS)} --> {timestamp(b/FPS)}\n{cue.speech}\n\n'
                                       for i,(cue,a,b) in enumerate(spans,1)))

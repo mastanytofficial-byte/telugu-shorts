@@ -50,9 +50,14 @@ def tile(item):
 
 
 def assemble(topic,shots,used,omit):
-    queries=list(dict.fromkeys([topic.subject]+[s['visual'].lower() for s in shots]))
+    # Reserve search capacity for the answer before the query limit is reached.
+    queries=list(dict.fromkeys([topic.subject,shots[-1]['visual'].lower()]+[s['visual'].lower() for s in shots[:-1]]))
+    if shots[-1]['visual']=='human brain':
+        queries.insert(2,'brain anatomy')
+    if shots[-1]['visual']=='river flowing into ocean':
+        queries.insert(2,'river mouth ocean')
     if any(s.get('detail')=='calf' for s in shots):
-        queries=['baby '+topic.subject,topic.subject+' calf',topic.subject+' family']+queries
+        queries=list(dict.fromkeys(['baby '+topic.subject,topic.subject+' calf',topic.subject+' family']+queries))
     seen=set(used)|set(omit)
     pool=[]
     for query in queries[:7]:
@@ -73,7 +78,7 @@ def assemble(topic,shots,used,omit):
             pool.append(dict(id=item['id'],image=item['image'],clip=link,url=item['url'],by=item['user']['name']))
             seen.add(item['id'])
             picked+=1
-            if picked>=(16 if query==topic.subject or query.startswith('baby ') else 8):break
+            if picked>=(16 if query in (topic.subject,shots[-1]['visual'].lower()) or query.startswith('baby ') else 8):break
     print("CANDIDATES",len(pool),flush=True)
     # Preserve coverage of each subject when there are many visual queries.
     with ThreadPoolExecutor(5) as workers:

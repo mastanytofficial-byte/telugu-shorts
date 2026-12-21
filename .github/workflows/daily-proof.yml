@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: daily-telugu-v4-${{ github.ref }}
+  group: daily-telugu-v5-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   integration:
@@ -37,8 +37,8 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           rc=0
-          npm start -- --preview ocean --fresh || rc=1
-          npm start -- --preview animal --fresh || rc=1
+          npm start -- --preview animal human_body ocean food || rc=1
+          npm start -- --preview animal ocean --fresh || rc=1
           exit "$rc"
       - name: Verify no state changes
         if: always()

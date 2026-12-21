@@ -67,7 +67,11 @@ def anchor(topic,shots):
     base=re.sub('[^A-Za-z -]',' ',topic.subject).lower().split()
     if not base:raise ValueError('Missing subject')
     result=[]
-    for s in shots:
+    for i,s in enumerate(shots):
+        if i==5:
+            # Keep the independent answer query intact (e.g. brain after eye).
+            result.append(dict(s,visual=s['visual'].lower().strip()))
+            continue
         words=s['visual'].lower().split()
         extra=[w for w in words if w not in base and w not in ('the','of','a','and','in','on')]
         query=' '.join((base+extra)[:5])

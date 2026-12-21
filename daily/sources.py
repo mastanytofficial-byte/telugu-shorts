@@ -24,7 +24,7 @@ PAGES = {
     'mindblowing': ('Floating ice','floating ice','https://www.usgs.gov/water-science-school/science/water-density'),
     'psychology': ('Stroop effect','ink color','https://en.wikipedia.org/wiki/Stroop_effect'),
     'earth_space': ('Moon phases','moon','https://science.nasa.gov/moon/moon-phases/'),
-    'animal': ('Honey bee communication','honeybee','https://askabiologist.asu.edu/games-sims/bee-dance-game/introduction.html'),
+    'animal': ('Honey bee communication','honeybee','https://content.ces.ncsu.edu/honey-bee-dance-language'),
     'money': ('Paper currency','dollar bill','https://www.bep.gov/currency/how-money-is-made'),
     'history': ('Taj Mahal','Taj Mahal','https://en.wikipedia.org/wiki/Taj_Mahal'),
     'human_body': ('How eyes see','human eye','https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work'),

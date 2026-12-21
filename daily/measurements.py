@@ -76,11 +76,11 @@ def build(topic,records):
             raise ValueError('Inconsistent pregnancy or newborn mass')
         age=' నుంచి '.join(number(m) for m in months)
         lines=[(f'{label} పిల్ల బరువెంత?',2,'baby'),
-               ('అది కూడా పుట్టిన రోజునే!',2,'mother calf'),
-               ('అమ్మ కడుపులో ఎంతకాలం ఉంటుంది?',1,'adult'),
-               (age+' నెలలు ఉంటుంది.',1,'herd'),
-               ('మరి అప్పుడే పుట్టిన పిల్ల బరువో?',2,'young with mother'),
-               (number(kg1)+' నుంచి '+number(kg2)+' కిలోల వరకు!',2,'calf walking')]
+               ('పుట్టిన రోజున దాని బరువు ఊహించండి.',2,'mother calf'),
+               ('తల్లి కడుపులో ఎంతకాలం పెరుగుతుందో తెలుసా?',1,'adult'),
+               (age+' నెలలు పెరుగుతుంది.',1,'herd'),
+               ('పుట్టినప్పుడు బరువు పిల్లను బట్టి మారుతుంది.',2,'young with mother'),
+               ('పుట్టగానే '+number(kg1)+' నుంచి '+number(kg2)+' కిలోల బరువుంటుంది.',2,'calf walking')]
         inserts={3:('–'.join(map(str,months)),'నెలలు'),5:(f'{kg1}–{kg2}','కిలోలు')}
     else:
         feet,=get(records[0])
@@ -96,8 +96,8 @@ def build(topic,records):
                (f'ఇది {label}.',2,'surfacing'),
                ('పది మీటర్ల బస్సుని ఊహించుకోండి.',1,'ocean'),
                ('ఇది ఎంత పొడవు పెరగగలదో తెలుసా?',1,'underwater'),
-               ('దాదాపు '+number(metres)+' మీటర్ల వరకు!',1,'diving'),
-               (('అంటే దాదాపు '+scale+' పొడవన్నమాట!'),1,'tail')]
+               ('దాదాపు '+number(metres)+' మీటర్ల వరకు పెరుగుతుంది.',1,'diving'),
+               (('అంటే దాదాపు '+scale+' పొడవు ఉంటుంది.'),1,'tail')]
         inserts={2:('10 m','ఊహించిన బస్సు'),4:('≈ '+str(metres)+' m','గరిష్ఠ పొడవు'),
                  5:(f'{metres} ÷ 10 ≈ {length}','బస్సుల పొడవు')}
     shots=[dict(line=line,visual=topic.subject+' '+detail,ref=ref) for line,ref,detail in lines]
@@ -121,9 +121,11 @@ def compose(topic,records):
 
 def verify(topic,records,info,state):
     from editor import linekey,spoken
+    from closing import check
     if info!=compose(topic,records):
         raise ValueError('Spoken values, graphics or references changed')
     shots=info['shots']
+    check(shots)
     history=[r.get('script','') for r in state.get('recentRuns',[])]+state.get('usedTitles',[])
     if any(linekey(shots[0]['line']) in linekey(s) for s in history):
         raise ValueError('Repeated hook')

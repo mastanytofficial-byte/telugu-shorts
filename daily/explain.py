@@ -6,7 +6,11 @@ from design import dot,box,put,ease,ICE,WHITE,GOLD,INK
 
 def diagram(im,name,i,p):
     d=ImageDraw.Draw(im)
-    if name=='Stroop effect' and i<3:
+    if name=='Honey bee communication' and i==5:
+        distance_demo(im,p)
+    elif name=='Sea salt' and i==5:
+        runoff(im,p)
+    elif name=='Stroop effect' and (i<3 or i==5):
         box(d,343,490,446,202,38,WHITE)
         put(im,343,493,'ఎరుపు',107,'#0649cf')
         if i==2:
@@ -45,7 +49,7 @@ def diagram(im,name,i,p):
                 a=j*2*pi/7+.7
                 dot(d,x+62*pop*cos(a),y+62*pop*sin(a),(38+5*sin(j))*pop,WHITE)
             dot(d,x,y,66*pop,'#fff5d6')
-    elif name=='Honey bee communication' and i in (2,3,5):
+    elif name=='Honey bee communication' and i in (2,3):
         x,y=324,646
         dot(d,x,y,113,GOLD)
         dot(d,x,y,109,INK)
@@ -100,3 +104,47 @@ def bus_scale(im,count,metres,p):
     d.line((x,y+29,x+round(w*ease(p*2.8)),y+29),fill=ICE,width=5)
     for u in (x,x+w):
         d.line((u,y+22,u,y+37),fill=ICE,width=4)
+
+
+def distance_demo(im,p):
+    """Two straight waggle runs start at once. The longer one keeps moving."""
+    d=ImageDraw.Draw(im)
+    box(d,337,580,550,322,35,INK)
+    put(im,337,465,'నేరుగా కదిలే సమయం',34,WHITE,limit=490)
+    for y,title,duration,span in [(552,'దగ్గర',.32,122),(661,'దూరం',.74,280)]:
+        put(im,150,y,title,37,ICE,limit=133)
+        progress=min(1,p/duration)
+        x=243+span*progress
+        d.line((243,y,243+span,y),fill='#35435a',width=6)
+        d.line((243,y,x,y),fill=GOLD,width=7)
+        dot(d,243+span,y,8,GOLD)
+        h=7*sin(34*pi*p) if progress<1 else 0
+        for side in (-1,1):
+            dot(d,x-5,y+side*15+h,10,'#9debec')
+        d.ellipse((x-19,y-11+h,x+19,y+11+h),fill=GOLD)
+        for u in (-7,3):
+            d.line((x+u,y-9+h,x+u,y+9+h),fill='#522706',width=5)
+        dot(d,x+16,y+h,7,'#ee9720')
+        if progress==1:
+            d.line([(x+31,y),(x+38,y+7),(x+51,y-8)],fill=ICE,width=4)
+
+
+def runoff(im,p):
+    """Show the path of dissolved material even if the estuary is hard to see."""
+    d=ImageDraw.Draw(im)
+    box(d,336,629,546,223,31,INK)
+    d.polygon([(93,632),(150,541),(204,607),(228,582),(290,632)],fill='#967f73')
+    d.polygon([(97,647),(150,575),(190,647)],fill='#c6aa90')
+    d.polygon([(390,638),(453,607),(574,607),(574,666),(390,666)],fill='#1a76a6')
+    def path(t):
+        return 153+t*390,627+14*sin(3*pi*t)+9*t
+    points=[path(j/100) for j in range(101)]
+    d.line(points[:73],fill='#38aed1',width=20,joint='curve')
+    for i in range(5):
+        pos=min(1,max(0,1.6*p-i*.12))
+        dot(d,*path(pos),7,GOLD)
+    for x,label in [(155,'రాళ్లు'),(310,'నది'),(490,'సముద్రం')]:
+        put(im,x,700,label,34,WHITE,limit=164)
+    for x in (236,387):
+        d.line((x-13,700,x+13,700),fill=ICE,width=4)
+        d.polygon([(x+16,700),(x+3,692),(x+3,708)],fill=ICE)

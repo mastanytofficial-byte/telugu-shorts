@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 
 import prepare
+import closing
 import cut
 import editor
 import editions
@@ -44,6 +45,31 @@ class Stories(unittest.TestCase):
                     frame=Image.new('RGB',(720,1280))
                     explain.diagram(frame,sources.PAGES[cat][0],i,.5)
                     cut.overlay(frame,cut.Cue(f'line{i+1}',shot['line'],shot['line']),i,.5)
+
+    def test_no_fragment_side_fact_or_wrong_final_object(self):
+        for cat,line in [('animal','నేరుగా ఎక్కువ దూరం కదిలితే పూలు దూరంగా ఉన్నట్టే!'),
+                         ('ocean','సముద్రం అడుగునున్న రంధ్రాల నుంచి కూడా లవణాలు వస్తాయి!'),
+                         ('earth_space','దాదాపు రెండు వేల ఏడు వందల కిలోమీటర్లు!'),
+                         ('animal','యాభై నుంచి నూట ఇరవై కిలోల వరకు!'),
+                         ('food','మరో విషయం కూడా ఉంది.')]:
+            shots=rows(cat)
+            shots[-1]['line']=line
+            with self.assertRaises(ValueError):
+                closing.check(shots)
+        eyes=rows('human_body')
+        self.assertEqual(language.anchor(next(sources.topics('human_body')),eyes)[-1]['visual'],'human brain')
+        for visual in ['human eye closeup','abstract background']:
+            eyes[-1]['visual']=visual
+            with self.assertRaises(ValueError): closing.check(eyes)
+
+    def test_reviewer_cannot_credit_an_earlier_answer_or_unrelated_image(self):
+        script=rows('food')
+        ok=dict.fromkeys(('resolves','connected','illustrated','coherent','safe','supported','telugu','fresh'),True)
+        ok.update(answer=script[-1]['line'],focus='popcorn')
+        self.assertTrue(closing.readback(script,ok))
+        for bad in [dict(connected=False),dict(resolves=False),dict(illustrated=False),
+                    dict(focus='flower'),dict(answer=script[2]['line'])]:
+            self.assertFalse(closing.readback(script,{**ok,**bad}))
 
     def test_stroop_has_the_actual_conflicting_ink(self):
         frame=Image.new('RGB',(720,1280))
@@ -92,7 +118,7 @@ class Stories(unittest.TestCase):
         source=['first source sentence','second source sentence']
         story={'shots':rows('food')}
         ok={k:True for k in ('supported','telugu','coherent','safe','fresh')}
-        ok.update(answer=story['shots'][-1]['line'],translation=['A complete sentence']*6)
+        ok.update(resolves=True,connected=True,illustrated=True,focus='popcorn',answer=story['shots'][-1]['line'],translation=['A complete sentence']*6)
         with patch('editor.ask',side_effect=[(story,'writer'),({'supported':False},'reviewer'),
                                                (story,'writer'),(ok,'reviewer')]) as ask:
             result=editor.compose(topic,source,{})
@@ -200,6 +226,28 @@ class Video(unittest.TestCase):
         for audio in [tracks[:4],[np.zeros_like(tracks[0])]+tracks[1:],
                       tracks[1:]+tracks[:1],tracks[:5]+[np.ones(100)]]:
             with self.assertRaises(ValueError):cut.timed(story,audio)
+
+    def test_last_word_must_survive_with_a_short_pause(self):
+        voice=np.r_[np.full(2*cut.RATE,.12),np.zeros(int(.72*cut.RATE))]
+        self.assertEqual(cut.check_ending_audio(voice,voice,0)['hold_seconds'],.72)
+        silent=voice.copy()
+        silent[round(1.7*cut.RATE):]=0
+        with self.assertRaises(ValueError):cut.check_ending_audio(voice,silent,0)
+        with self.assertRaises(ValueError):cut.check_ending_audio(voice[:2*cut.RATE],voice,0)
+
+    def test_closing_requires_all_three_direct_matches(self):
+        direct=np.eye(6).repeat(3,axis=1)*.29
+        subj=np.ones(18)*.37
+        other=np.ones(18)*.12
+        for i in (15,16,17):
+            bad=direct.copy()
+            bad[5,i]=.20
+            with self.assertRaises(footage.ReplaceClip):
+                cut.audit_images((bad,subj,other,np.eye(18)))
+        bad=np.eye(6)*.31
+        bad[5,5]=.2
+        with self.assertRaises(ValueError):
+            vision.assign(bad,subj[:6],other[:6],np.eye(6))
 
     def test_subject_cannot_cover_irrelevant_shot(self):
         scores=np.eye(6)*.28

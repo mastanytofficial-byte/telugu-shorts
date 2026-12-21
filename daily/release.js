@@ -25,7 +25,7 @@ function validate(folder,stateFile,env,now=Date.now()) {
   const file=name=>path.join(folder,name);
   const report=JSON.parse(fs.readFileSync(file('review.json'),'utf8'));
   const state=JSON.parse(fs.readFileSync(stateFile,'utf8'));
-  assert.equal(report.version,4);
+  assert.equal(report.version,5);
   assert.equal(report.ref,env.GITHUB_REF);
   assert.equal(report.run,env.GITHUB_RUN_ID);
   assert.equal(report.commit,env.GITHUB_SHA);
@@ -48,6 +48,13 @@ function validate(folder,stateFile,env,now=Date.now()) {
     assert.ok(!(state.sourceDigests||[]).includes(ref.digest));
   }
   const m=report.measurements;
+  const last=report.shots.at(-1);
+  assert.deepEqual(report.closing,{question:report.title,answer:last.line,visual:last.visual,ref:last.ref});
+  assert.match(last.line,/[.!]$/u);
+  assert.ok(last.line.split(' ').length>=3);
+  assert.ok(m.ending_audio.last_word_match>=.8 && m.ending_audio.last_word_match<=1);
+  assert.ok(m.ending_audio.hold_seconds>=.60 && m.ending_audio.hold_seconds<=1.02);
+  assert.ok(m.visual_match[5].length===3 && m.visual_match[5].every(x=>x>=.21));
   assert.ok(m.lufs>=-20 && m.lufs<=-13 && m.true_peak_db>=-25 && m.true_peak_db<=-.5);
   assert.ok(report.seconds>=11 && report.seconds<=28 && Number.isSafeInteger(m.frames) && Math.abs(report.seconds*25-m.frames)<1e-6);
   let at=0, captions='';
