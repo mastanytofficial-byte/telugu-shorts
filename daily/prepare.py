@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'factverse'))
+from editions import EDITIONS,bind
 from editor import compose,validate
 from footage import assemble,plan,fetch_clips
 from sources import CATEGORIES,read,queue,topics,digest,key
@@ -22,9 +23,13 @@ def candidate(topic,state,history,tmp,output):
     lines=read(topic)
     past=set(state.get('sourceDigests',[]))
     fragments=[s for s in lines if digest(s) not in past]
-    if len(fragments)<3:raise ValueError('Used this evidence before')
-    selected=fragments[:15]
-    info=compose(topic,selected,state)
+    if len(fragments)<2:raise ValueError('Used this evidence before')
+    if topic.name in EDITIONS:
+        selected=fragments
+        info=bind(topic,selected)
+    else:
+        selected=fragments[:15]
+        info=compose(topic,selected,state)
     shots=info['shots']
     print('DIALOGUE',' '.join(s['line'] for s in shots),flush=True)
     for s in shots: layout(s['line'])
@@ -61,7 +66,7 @@ def generate(state,output,requested=None):
     cats=[requested] if requested else [CATEGORIES[(first+i)%len(CATEGORIES)] for i in range(3)]
     for cat in cats:
         choices=list(topics(cat)) if requested else queue(state,cat,seed)
-        for topic in choices[:(5 if requested else 3)]:
+        for topic in choices[:(1 if requested else 3)]:
             try:
                 with TemporaryDirectory() as tmp:
                     return candidate(topic,state,history,Path(tmp),output)

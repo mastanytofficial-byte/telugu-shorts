@@ -120,7 +120,7 @@ def extract(doc):
            not re.search(r'ignore.*instructions?|system prompt|click here|error [0-9]|access denied|citation needed',s,re.I)]
     if len(clean)<3:
         raise ValueError('Insufficient evidence')
-    return clean[:42]
+    return clean[:115]
 
 
 def read(topic):

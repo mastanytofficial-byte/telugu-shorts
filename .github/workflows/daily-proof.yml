@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: daily-dry-run-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   integration:
     if: github.ref == 'refs/heads/test/factverse-telugu-preview'
@@ -26,7 +26,7 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-        run: .venv/bin/python -u daily/prepare.py --preview ocean food animal
+        run: .venv/bin/python -u daily/prepare.py --preview ocean food animal human_body
       - name: Verify no state changes
         if: always()
         run: git diff --exit-code -- state.json last-article.json
