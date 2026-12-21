@@ -81,6 +81,24 @@ class PreviewTests(unittest.TestCase):
                 preview.verify('suite',[])
             self.assertFalse(preview.PLAN.exists())
 
+    def test_second_endpoint_requires_the_same_paper_and_finding(self):
+        from evidence import PUB,PUB_XML
+        from urllib.error import URLError
+        xml=('<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>20923048</PMID><Article>'
+             '<Abstract><AbstractText>Price reference. Both factors anchored evaluations.</AbstractText>'
+             '</Abstract></Article></MedlineCitation></PubmedArticle></PubmedArticleSet>')
+        def verify_page(doc):
+            def fetch(url):
+                if url==PUB:
+                    raise URLError('offline')
+                self.assertEqual(url,PUB_XML)
+                return doc
+            return check(PRICE,fetch)
+        self.assertEqual(verify_page(xml),'live-match')
+        for bad in (xml.replace('20923048','11'),xml.replace('anchored','ignored'),'<html/>'):
+            with self.assertRaises(ValueError):
+                verify_page(bad)
+
     def test_tampered_or_expired_plans(self):
         story=ALL[2]
         data=preview.source_for(story,VALUES)

@@ -8,12 +8,13 @@ from urllib.error import HTTPError, URLError
 
 PUB = ('https://www.ebi.ac.uk/europepmc/webservices/rest/search?'
        'query=EXT_ID%3A20923048%20AND%20SRC%3AMED&format=json&resultType=core')
+PUB_XML = ('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=20923048&retmode=xml')
 NASA = 'https://science.nasa.gov/venus/venus-facts/'
 SIZES = 'https://science.nasa.gov/solar-system/planet-sizes-and-locations-in-our-solar-system/'
 
 
 def get(url):
-    if url not in (PUB, NASA, SIZES):
+    if url not in (PUB, PUB_XML, NASA, SIZES):
         raise ValueError('Unexpected source')
     for n in range(3):
         try:
@@ -27,8 +28,22 @@ def get(url):
 
 def check(story, fetch=get):
     if story.slug == 'price':
-        record = json.loads(fetch(PUB))['resultList']['result'][0]
-        summary = record['abstractText'].lower()
+        try:
+            record = json.loads(fetch(PUB))['resultList']['result'][0]
+        except (URLError,TimeoutError,json.JSONDecodeError,IndexError,KeyError):
+            # Same paper and abstract via PubMed if the Europe PMC service is offline.
+            from xml.etree import ElementTree
+            try:
+                root=ElementTree.fromstring(fetch(PUB_XML))
+            except ElementTree.ParseError as exc:
+                raise ValueError('Unreadable PubMed record') from exc
+            articles=root.findall('./PubmedArticle/MedlineCitation')
+            if len(articles)!=1:
+                raise ValueError('Expected a single PubMed article')
+            abstract=articles[0].find('./Article/Abstract')
+            record={'pmid':articles[0].findtext('PMID'),
+                    'abstractText':' '.join(abstract.itertext()) if abstract is not None else ''}
+        summary = ' '.join(record['abstractText'].lower().split())
         if (str(record.get('pmid')) != '20923048' or 'price reference' not in summary
                 or 'both factors anchored evaluations' not in summary):
             raise ValueError('Price study needs review')
