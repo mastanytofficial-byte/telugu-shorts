@@ -1,5 +1,4 @@
 """Bounded retries, no provider replies, keys, or user data in errors."""
-from base64 import b64encode
 import os, time, json, re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request,urlopen
@@ -38,22 +37,8 @@ def obj(text):
     return value
 
 
-def gemini(prompt,media=(),model='gemini-2.5-flash',limit=1700):
-    parts=[{'text':prompt}]+[{'inlineData':{'mimeType':mime,'data':b64encode(blob).decode()}} for mime,blob in media]
-    settings={'temperature':.25,'maxOutputTokens':limit,'responseMimeType':'application/json'}
-    if '2.5' in model:
-        settings['thinkingConfig']={'thinkingBudget':0}
-    raw=api('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',
-        {'contents':[{'parts':parts}],'generationConfig':settings},
-        {'x-goog-api-key':os.environ['GEMINI_API_KEY'].strip()})
-    return obj(raw['candidates'][0]['content']['parts'][-1]['text'])
-
-
-def groq(prompt,media=(),model='openai/gpt-oss-120b',limit=1700):
-    if any(mime!='image/jpeg' for mime,_ in media):
-        raise ValueError('Use an audio model')
-    content=[{'type':'text','text':prompt}]+[{'type':'image_url','image_url':{'url':
-        'data:image/jpeg;base64,'+b64encode(blob).decode()}} for _,blob in media] if media else prompt
+def groq(prompt,model='openai/gpt-oss-120b',limit=1700):
+    content=prompt
     body={'model':model,'messages':[{'role':'user','content':content}],
           'response_format':{'type':'json_object'},'temperature':.22,'max_completion_tokens':limit}
     if 'gpt-oss' in model:
@@ -65,16 +50,14 @@ def groq(prompt,media=(),model='openai/gpt-oss-120b',limit=1700):
 
 WRITER=('openai/gpt-oss-120b','openai/gpt-oss-20b')
 READER=('openai/gpt-oss-20b','openai/gpt-oss-120b')
-VISION=('gemini-2.5-flash','gemini-2.5-flash-lite','qwen/qwen3.8-27b')
 
 
-def ask(prompt,models,media=(),exclude='',limit=1700):
+def ask(prompt,models,exclude='',limit=1700):
     failures=[]
     for model in models:
         if model==exclude:continue
-        call=gemini if model.startswith('gemini') else groq
         try:
-            result=call(prompt,media,model=model,limit=limit)
+            result=groq(prompt,model=model,limit=limit)
             print('Editorial model',model,flush=True)
             return result,model
         except (ValueError, RuntimeError, KeyError, IndexError, TypeError) as err:

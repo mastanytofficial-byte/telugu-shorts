@@ -2,28 +2,39 @@ name: Factverse daily dry run
 on:
   push:
     branches: [test/factverse-telugu-preview]
-    paths: ['daily/**', '.github/workflows/daily-proof.yml']
+    paths: ['daily/**', '.github/workflows/daily-proof.yml', 'index.js', 'runtime_llm_router.js']
 permissions:
   contents: read
+concurrency:
+  group: daily-dry-run-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   integration:
     if: github.ref == 'refs/heads/test/factverse-telugu-preview'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check public references, media services and Telugu voice options
+      - name: Prepare Telugu text, audio and visual matching
+        run: bash daily/install.sh
+      - name: Test sources in all ten categories
+        run: .venv/bin/python -u daily/sources.py
+      - name: Generate samples using the daily pipeline
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq python3-numpy python3-pil
-          PYTHONPATH=factverse /usr/bin/python3 -u daily/readiness.py
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: .venv/bin/python -u daily/prepare.py --preview ocean food animal
+      - name: Verify no state changes
+        if: always()
+        run: git diff --exit-code -- state.json last-article.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          path: takes/
-          name: voice-audition
-          retention-days: 1
+          path: samples/
+          if-no-files-found: warn
+          name: daily-previews
+          retention-days: 5
+          compression-level: 0
