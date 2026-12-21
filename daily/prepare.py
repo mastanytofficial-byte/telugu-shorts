@@ -49,6 +49,9 @@ def candidate(topic,state,history,tmp,output,*,example=False):
         s.update(start=a/FPS,end=b/FPS,media={k:item[k] for k in ('id','url','by')})
     if len(set(t['media']['id'] for t in shots))!=6:
         raise ValueError('Repeated footage')
+    # An unconstrained language-model draft is a preview until someone checks
+    # the actual Telugu and media. A clean encode cannot certify semantics.
+    info['requires_editor']=info['writer'] not in ('live-fields-te','editorial-te')
     info.update(version=4,title=shots[0]['line'],topic=topic.name,category=topic.category,
                 source=topic.url,voice=VOICES[topic.category],seconds=spans[-1][-1]/FPS,
                 measurements=measurements,hashes={name:file_hash(tmp/name) for name in OUTPUT},

@@ -9,7 +9,7 @@ from speech import voice,RATE,write
 from render import validate,timestamp,FPS,SAMPLES
 from stories import Cue
 from footage import ReplaceClip
-from explain import diagram
+from explain import diagram,bus_scale
 
 VOICES={'mindblowing':'Sadachbia','psychology':'Achernar','earth_space':'Algieba',
         'animal':'Algieba','money':'Sadachbia','history':'Algieba','human_body':'Achernar',
@@ -247,6 +247,8 @@ def encode(folder,topic,shots,paths,spans,v):
             for i,((cue,a,b),path) in enumerate(zip(spans,paths,strict=True)):
                 for j,im in enumerate(stream_clip(path,b-a)):
                     if illustrated:diagram(im,topic.name,i,j/(b-a))
+                    if 'bus_scale' in shots[i]:
+                        bus_scale(im,*shots[i]['bus_scale'],j/(b-a))
                     if 'insert' in shots[i]:
                         value,unit=shots[i]['insert']
                         y=round(651+12*(1-ease(j/8)))

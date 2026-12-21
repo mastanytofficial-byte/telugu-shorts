@@ -205,6 +205,11 @@ class Video(unittest.TestCase):
         scores[2,:]=.08
         with self.assertRaises(ValueError):vision.assign(scores,same,other,np.eye(6))
 
+    def test_calf_shots_cannot_use_an_adult_only_clip(self):
+        self.assertFalse(footage.calf_clip('https://www.pexels.com/video/a-large-elephant-walking-17195993/'))
+        self.assertTrue(footage.calf_clip('https://www.pexels.com/video/mother-and-calf-two-days-old-17593043/'))
+        self.assertTrue(footage.calf_clip('https://www.pexels.com/video/elephant-and-its-baby-11760786/'))
+
     def test_no_identical_or_weak_footage(self):
         matches=np.eye(6).repeat(3,axis=1)*.3
         topic=np.ones(18)*.23

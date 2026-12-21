@@ -35,7 +35,7 @@ function make(t) {
   const report={version:4,category:'human_body',run:env.GITHUB_RUN_ID,commit:env.GITHUB_SHA,ref:env.GITHUB_REF,
     title:text[0],state:digest(JSON.stringify(state)),topic:'How eyes see',seconds:12,mode:'scheduled',
     source:'https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work',
-    writer:'writer',reviewer:'reviewer',verified:Math.floor(Date.now()/1000),voice:'Achernar',
+    writer:'writer',reviewer:'reviewer',requires_editor:false,verified:Math.floor(Date.now()/1000),voice:'Achernar',
     shots,references:[1,2].map(index=>({index,digest:digest(String(index))})),
     hashes:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,digest(v)])),
     measurements:{lufs:-16,true_peak_db:-3.4,frames:300,
@@ -109,7 +109,7 @@ test('Broken files, approvals or mismatched subtitles never reach the client',as
 
 test('Every quality threshold and freshness check is enforced before publication',async t=>{
   for(const change of [
-    r=>r.category='other',r=>r.verified-=4000,r=>r.verified+=100,r=>r.writer=r.reviewer,
+    r=>r.category='other',r=>r.requires_editor=true,r=>delete r.requires_editor,r=>r.verified-=4000,r=>r.verified+=100,r=>r.writer=r.reviewer,
     r=>r.run='old',r=>r.ref='refs/heads/test',r=>r.commit='bad',r=>r.mode='preview',
     r=>r.shots[1].media.id=1,r=>r.shots[2].start+=.2,r=>r.references.pop(),
     r=>r.shots[1].ref=40,r=>r.shots[3].line='English',r=>r.shots[1].line=r.shots[0].line,

@@ -51,6 +51,8 @@ def tile(item):
 
 def assemble(topic,shots,used,omit):
     queries=list(dict.fromkeys([topic.subject]+[s['visual'].lower() for s in shots]))
+    if any(s.get('detail')=='calf' for s in shots):
+        queries=['baby '+topic.subject,topic.subject+' calf',topic.subject+' family']+queries
     seen=set(used)|set(omit)
     pool=[]
     for query in queries[:7]:
@@ -70,7 +72,7 @@ def assemble(topic,shots,used,omit):
             pool.append(dict(id=item['id'],image=item['image'],clip=link,url=item['url'],by=item['user']['name']))
             seen.add(item['id'])
             picked+=1
-            if picked>=(12 if query==topic.subject else 7):break
+            if picked>=(16 if query==topic.subject or query.startswith('baby ') else 8):break
     print("CANDIDATES",len(pool),flush=True)
     # Preserve coverage of each subject when there are many visual queries.
     with ThreadPoolExecutor(5) as workers:
@@ -114,8 +116,18 @@ def fetch(item,folder):
         return None
 
 
+def calf_clip(url):
+    words=set(re.findall(r'[a-z]+',urlparse(url).path.lower()))
+    return bool(words & {'baby','babies','calf','calves','newborn','cria','juvenile','young','little','infant'})
+
+
 def render_with_replacements(topic,shots,items,pics,folder,spans,v,render):
     scores=matcher().score(topic,shots,pics)
+    for i,shot in enumerate(shots):
+        if shot.get('detail')=='calf':
+            for j,item in enumerate(items):
+                if not calf_clip(item['url']):
+                    scores[0][i,j]=-1
     blocked=set()
     renders=0
     for attempt in range(8):

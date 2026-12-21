@@ -76,3 +76,27 @@ def diagram(im,name,i,p):
         if i==4:
             d.line((x+81,y,x+163,y),fill=ICE,width=5)
             dot(d,x+83+79*((p*3)%1),y,11,GOLD)
+
+
+def bus_scale(im,count,metres,p):
+    # One bus spans 10 m on this ruler, including when the last bus overhangs.
+    d=ImageDraw.Draw(im)
+    size=min(196,408//count)
+    x=337-size*count//2
+    y=536
+    box(d,337,y,455,89,26,INK)
+    for i in range(count):
+        u=x+i*size
+        box(d,u+size/2,y-8,size-4,39,9,GOLD)
+        for j in range(5):
+            w=(size-19)/5
+            d.rectangle((u+9+w*j,y-21,u+6+w*(j+1),y-5),fill='#1d4050')
+        for offset in (20,size-20):
+            dot(d,u+offset,y+11,8,INK)
+            dot(d,u+offset,y+11,5,WHITE)
+    w=round(size*metres/10)
+    if w>437:raise ValueError('Scale outside the safe area')
+    d.line((x,y+29,x+w,y+29),fill='#3f5466',width=4)
+    d.line((x,y+29,x+round(w*ease(p*2.8)),y+29),fill=ICE,width=5)
+    for u in (x,x+w):
+        d.line((u,y+22,u,y+37),fill=ICE,width=4)

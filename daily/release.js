@@ -109,6 +109,7 @@ async function publish(root,env,getClient) {
   const {report,state}=validate(folder,stateFile,env);
   assert.equal(report.mode,'scheduled');
   assert.notEqual(report.writer,'editorial-te');
+  assert.equal(report.requires_editor,false,'Awaiting Telugu and picture review');
   const requestBody=body(report);
   const youtube=getClient();
   // Consume this release before the one external write. Never retry an ambiguous upload.

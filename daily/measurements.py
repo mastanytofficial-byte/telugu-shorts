@@ -79,7 +79,7 @@ def build(topic,records):
                ('అది కూడా పుట్టిన రోజునే!',2,'mother calf'),
                ('అమ్మ కడుపులో ఎంతకాలం ఉంటుంది?',1,'adult'),
                (age+' నెలలు ఉంటుంది.',1,'herd'),
-               ('మరి అప్పుడే పుట్టిన పిల్ల బరువో?',2,'newborn'),
+               ('మరి అప్పుడే పుట్టిన పిల్ల బరువో?',2,'young with mother'),
                (number(kg1)+' నుంచి '+number(kg2)+' కిలోల వరకు!',2,'calf walking')]
         inserts={3:('–'.join(map(str,months)),'నెలలు'),5:(f'{kg1}–{kg2}','కిలోలు')}
     else:
@@ -95,12 +95,18 @@ def build(topic,records):
         lines=[(opening,1,'swimming'),
                (f'ఇది {label}.',2,'surfacing'),
                ('పది మీటర్ల బస్సుని ఊహించుకోండి.',1,'ocean'),
-               ('ఇది ఎంత పొడవు పెరగగలదో తెలుసా?',1,'underwater'),
+               ('ఇది ఎంత పొడవు పెరగగలదో తెలుసా?',1,'breaching'),
                ('దాదాపు '+number(metres)+' మీటర్ల వరకు!',1,'diving'),
                (('అంటే దాదాపు '+scale+' పొడవన్నమాట!'),1,'tail')]
         inserts={2:('10 m','ఊహించిన బస్సు'),4:('≈ '+str(metres)+' m','గరిష్ఠ పొడవు'),
                  5:(f'{metres} ÷ 10 ≈ {length}','బస్సుల పొడవు')}
     shots=[dict(line=line,visual=topic.subject+' '+detail,ref=ref) for line,ref,detail in lines]
+    if topic.category=='animal':
+        for i in (0,5):
+            shots[i]['detail']='calf'
+    else:
+        shots[2]['bus_scale']=[1,10]
+        shots[5]['bus_scale']=[length,metres]
     return shots,inserts
 
 
@@ -126,4 +132,3 @@ def verify(topic,records,info,state):
     for shot in shots:
         if spoken(shot['line'],measured=True)!=shot['line']:raise ValueError('Unclean measurement')
     return shots
-
