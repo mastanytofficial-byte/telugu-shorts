@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'factverse'))
 from editions import EDITIONS,bind
 from editor import compose,validate
-from footage import assemble,plan,fetch_clips
+from footage import assemble,render_with_replacements
 from sources import CATEGORIES,read,queue,topics,digest,key
 from cut import encode,narrate,timed,layout,VOICES,FPS
 
@@ -36,11 +36,9 @@ def candidate(topic,state,history,tmp,output):
     if info['writer']==info['reviewer'] or validate(info,selected,state)!=shots:
         raise ValueError('Missing review or changed script')
     items,tiles=assemble(topic,shots,history,())
-    chosen=plan(topic,shots,items,tiles)
     tracks=narrate(topic.category,shots)
     spans,v=timed(shots,tracks)
-    paths=fetch_clips(chosen,tmp)
-    measurements=encode(tmp,topic,shots,paths,spans,v)
+    chosen,measurements=render_with_replacements(topic,shots,items,tiles,tmp,spans,v,encode)
     for s,(_,a,b),item in zip(shots,spans,chosen,strict=True):
         s.update(start=a/FPS,end=b/FPS,media={k:item[k] for k in ('id','url','by')})
     if len(set(t['media']['id'] for t in shots))!=6:
@@ -58,7 +56,7 @@ def candidate(topic,state,history,tmp,output):
     return info
 
 
-def generate(state,output,requested=None):
+def generate(state,output,requested=None,fresh=False):
     history=state.get('mediaIds',[])
     (output/'review.json').unlink(missing_ok=True)
     seed=int(os.environ.get('GITHUB_RUN_NUMBER',0))
@@ -66,7 +64,9 @@ def generate(state,output,requested=None):
     cats=[requested] if requested else [CATEGORIES[(first+i)%len(CATEGORIES)] for i in range(3)]
     for cat in cats:
         choices=[t for t in topics(cat) if t.name in EDITIONS] if requested else queue(state,cat,seed)
-        for topic in choices[:(1 if requested else 3)]:
+        if fresh:
+            choices=[t for t in queue(state,cat,seed) if t.name not in EDITIONS]
+        for topic in choices[:(1 if requested and not fresh else 3)]:
             try:
                 with TemporaryDirectory() as tmp:
                     return candidate(topic,state,history,Path(tmp),output)
@@ -81,13 +81,16 @@ def generate(state,output,requested=None):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--preview',choices=CATEGORIES,nargs='+')
+    parser.add_argument('--fresh',action='store_true')
     args=parser.parse_args()
+    if args.fresh and not args.preview:parser.error('Fresh samples require a category')
     state=json.loads((ROOT/'state.json').read_bytes())
     if args.preview:
         failed=[]
         for cat in args.preview:
             try:
-                info=generate(state,ROOT/'samples'/cat,cat)
+                folder=ROOT/'samples'/(('fresh-' if args.fresh else '')+cat)
+                info=generate(state,folder,cat,args.fresh)
                 state.setdefault('mediaIds',[]).extend(s['media']['id'] for s in info['shots'])
             except RuntimeError as exc:
                 print('NO RELEASE',cat,str(exc)[:140],flush=True)

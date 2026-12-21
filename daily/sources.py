@@ -24,8 +24,8 @@ PAGES = {
     'psychology': ('Stroop effect','ink color','https://en.wikipedia.org/wiki/Stroop_effect'),
     'earth_space': ('Moon phases','moon','https://science.nasa.gov/moon/moon-phases/'),
     'animal': ('Honey bee communication','honeybee','https://askabiologist.asu.edu/games-sims/bee-dance-game/introduction.html'),
-    'money': ('Coin dies','coins','https://www.usmint.gov/learn/production-process/die-making'),
-    'history': ('Eiffel Tower construction','Eiffel Tower','https://www.toureiffel.paris/en/the-monument/history'),
+    'money': ('Paper currency','dollar bill','https://www.bep.gov/currency/how-money-is-made'),
+    'history': ('Taj Mahal','Taj Mahal','https://en.wikipedia.org/wiki/Taj_Mahal'),
     'human_body': ('How eyes see','human eye','https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work'),
     'technology': ('Atomic clocks in GPS','GPS navigation','https://www.nist.gov/atomic-clocks/a-technology-powerhouse/keeping-us-time'),
     'food': ('Popcorn kernel','popcorn','https://ag.purdue.edu/news/2020/02/whats-under-the-shell-of-this-popular-snack.html'),
@@ -44,10 +44,7 @@ ADDITIONAL = {
                    ('Taste','tongue','https://www.nidcd.nih.gov/health/taste-disorders'),
                    ('Sleep and light','sleep','https://www.nigms.nih.gov/education/fact-sheets/Pages/circadian-rhythms.aspx'),
                    ('Heart chambers','human heart','https://www.nhlbi.nih.gov/health/heart/blood-flow')],
-    'money': [('Coin making','coins','https://www.usmint.gov/learn/production-process/coin-production'),
-              ('Coins in circulation','coins','https://www.usmint.gov/learn/coins-and-medals/circulating-coins'),
-              ('Paper currency','dollar bill','https://www.bep.gov/currency/how-money-is-made'),
-              ('Banknote lifespan','dollar bills','https://www.federalreserve.gov/faqs/how-long-is-the-life-span-of-us-paper-money.htm')],
+    'money': [('Banknote lifespan','dollar bills','https://www.federalreserve.gov/faqs/how-long-is-the-life-span-of-us-paper-money.htm')],
 }
 # The open encyclopedia supplies additional, low-risk visual subjects.
 MORE = {
@@ -55,7 +52,9 @@ MORE = {
     'psychology':'Selective attention|Change blindness|Inattentional blindness|Pareidolia|Mere-exposure effect|Recency effect|Cocktail party effect|Bystander effect|Zeigarnik effect|Social proof|Primacy effect|Halo effect|False memory|Confirmation bias|McGurk effect|Rubin vase|Kanizsa triangle|Ponzo illusion|Memory palace|Serial-position effect',
     'earth_space':'Meteor shower|Solar eclipse|Milky Way|Earthshine|Rainbow|Comet|Volcano|Lava|Tectonic plate|Earth rotation|Sunspot|Solar flare|Full moon|Equinox|Cloud|Tornado|Desert|Mountain|Canyon|Stalactite',
     'animal':'Flamingo|Honey bee|Hummingbird|Penguin|Elephant|Octopus|Cuttlefish|Giraffe|Sea otter|Chameleon|Zebra|Butterfly|Giant panda|Woodpecker|Seahorse|Dragonfly|Snail|Owl|Bottlenose dolphin|African penguin|Peacock|Squirrel|River otter|Polar bear|Koala|Monarch butterfly',
-    'history':'Taj Mahal|Roman aqueduct|Colosseum|Great Wall of China|Lighthouse of Alexandria|Great Pyramid of Giza|Silk Road|Roman road|Terracotta Army|Printing press|Steam locomotive|Tower Bridge|Big Ben|Charminar|Petra|Leaning Tower of Pisa|Statue of Liberty|Hampi|Red Fort|Golden Gate Bridge',
+    'money':'Coin|Banknote|Piggy bank|Mint (facility)|Coin collecting|Barter|Cowrie|Cash register|Paper money|Wallet|Penny|Postal stamp|Gold coin|Silver coin|Automated teller machine|Coin edge|Money box|Currency symbol|Euro coins',
+    'human_body':'Human eye|Ear|Pupil|Fingerprints|Iris (anatomy)|Nail (anatomy)|Hair|Eyelash|Human nose|Human hand|Skin|Skeleton|Tongue|Tooth|Tear|Blinking|Color vision|Eardrum|Human foot|Retina',
+    'history':'Roman aqueduct|Colosseum|Great Wall of China|Lighthouse of Alexandria|Great Pyramid of Giza|Silk Road|Roman road|Terracotta Army|Printing press|Steam locomotive|Tower Bridge|Big Ben|Charminar|Petra|Leaning Tower of Pisa|Statue of Liberty|Hampi|Red Fort|Golden Gate Bridge',
     'technology':'Optical fiber|Wind turbine|Solar panel|QR code|Barcode|Elevator|Escalator|Bicycle|Camera lens|Steam engine|Loudspeaker|Electric motor|Traffic light|Jet engine|Ballpoint pen|Touchscreen|Microphone|Induction cooking|Bluetooth|Maglev|Radio telescope|Pencil|Zipper',
     'food':'Chocolate|Coffee roasting|Honey|Tea processing|Dough|Sourdough|Ice cream|Vanilla|Cinnamon|Saffron|Turmeric|Coconut|Black pepper|Clove|Cardamom|Pistachio|Pineapple|Banana|Cashew|Caramelization|Cocoa bean|Olive oil|Mango|Grape|Rice|Apple',
     'ocean':'Kelp forest|Sea foam|Jellyfish|Blue whale|Mangrove|Ocean current|Seashell|Seagrass|Clownfish|Sea turtle|Whale song|Bioluminescence|Starfish|Deep sea|Ocean wave|Whale shark|Shark|Plankton|Manta ray|Dolphin|Iceberg|Tide pool|Mariana Trench'
@@ -85,7 +84,13 @@ def queue(state, category, seed):
     if not fresh:
         return []
     offset=seed%len(fresh)
-    return fresh[offset:]+fresh[:offset]
+    # Use each source-bound edition once while it is new. Then rotate fresh evidence.
+    rotated=fresh[offset:]+fresh[:offset]
+    first=options[0]
+    if first in rotated and key(first.name) not in last:
+        rotated.remove(first)
+        rotated.insert(0,first)
+    return rotated
 
 
 class Article(HTMLParser):

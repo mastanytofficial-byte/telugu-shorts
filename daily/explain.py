@@ -1,0 +1,79 @@
+"""Small animated inserts for details a stock shot cannot demonstrate."""
+from math import sin,cos,pi
+from PIL import ImageDraw
+from design import dot,box,put,ease,ICE,WHITE,GOLD,INK
+
+
+def diagram(im,name,i,p):
+    d=ImageDraw.Draw(im)
+    if name=='Stroop effect' and i<3:
+        box(d,343,490,446,202,38,WHITE)
+        put(im,343,493,'ఎరుపు',107,'#0649cf')
+        if i==2:
+            box(d,343,566,round(268*ease(p*2))+3,8,4,'#0649cf')
+    elif name=='Popcorn kernel' and 1<=i<=4:
+        # Cross-section. Free moisture turns to vapour before the shell bursts.
+        x,y=333,644
+        dot(d,x,y,116,WHITE)
+        dot(d,x,y,112,INK)
+        pop=ease((p-.32)*3.8) if i==4 else 0
+        r=76+5*(i>=3)+int(4*p)
+        if pop<1:
+            dot(d,x,y,r,'#df741f')
+            dot(d,x,y,r-10,'#ffdc78')
+            dot(d,x,y,r-18,'#fff1bc')
+        if i<=2:
+            h=1 if i==1 else 1-ease(p*1.6)
+            if h>.03:
+                dot(d,x,y+10,23*h,'#279bd5')
+                d.polygon([(x,y-32*h),(x-21*h,y+5),(x+21*h,y+5)],fill='#279bd5')
+                dot(d,x-8*h,y+9,6*h,'#a6efff')
+        if i>1:
+            for j in range(14):
+                a=j*2*pi/14+.3*sin(7*p+j)
+                dist=(32+21*sin(4*p+2.8*j))*(ease(p*1.6) if i==2 else 1)
+                dot(d,x+dist*cos(a),y+dist*sin(a),4+2*sin(4*p+j),'#1588bb')
+        if i==3 or i==4:
+            for j in range(6):
+                a=j*pi/3
+                def point(r,t=0):return (x+r*cos(a)-t*sin(a),y+r*sin(a)+t*cos(a))
+                k=63+8*p
+                d.line([point(41),point(k)],fill='#ae4b06',width=5)
+                d.polygon([point(k+5),point(k-9,-9),point(k-9,9)],'#ae4b06')
+        if pop:
+            for j in range(7):
+                a=j*2*pi/7+.7
+                dot(d,x+62*pop*cos(a),y+62*pop*sin(a),(38+5*sin(j))*pop,WHITE)
+            dot(d,x,y,66*pop,'#fff5d6')
+    elif name=='Honey bee communication' and i in (2,3,5):
+        x,y=324,646
+        dot(d,x,y,113,GOLD)
+        dot(d,x,y,109,INK)
+        for z in range(-86,90,17):
+            d.line((x,y+z,x,y+z+7),fill='#b1bcc6',width=3)
+        d.arc((x-52,y-52,x+52,y+52),270,311,ICE,width=5)
+        def point(t):return (x+.65*t,y-.76*t)
+        d.line([point(-82),point(82)],fill=GOLD,width=5)
+        u,v=point(82)
+        d.polygon([(u+7,v-8),(u-16,v+2),(u+1,v+14)],GOLD)
+        u,v=point(150*ease(p)-75)
+        u+=4*sin(p*14*pi)
+        dot(d,u-9,v-9,9,ICE)
+        dot(d,u+9,v+8,9,ICE)
+        dot(d,u,v,12,'#ffad31')
+        d.line((u-8,v-7,u+8,v+7),fill=INK,width=5)
+    elif name=='How eyes see' and 2<=i<=4:
+        # Stylised section through the eye shows light, retina and outgoing signal.
+        x,y=326,642
+        box(d,x,y,386,203,75,INK)
+        dot(d,x,y,90,WHITE)
+        dot(d,x,y,78,'#254f68')
+        d.ellipse((x-75,y-40,x-46,y+40),fill=ICE)
+        for j in (-37,0,37):
+            d.line([(x-157,y+j),(x-63,y+j),(x+74,y)],fill=GOLD,width=4)
+        d.arc((x-78,y-78,x+78,y+78),310,410,'#ff9160',width=9)
+        if i==3:dot(d,x+74,y,6+9*sin(p*pi*4)**2,WHITE)
+        if i==4:
+            d.line((x+81,y,x+163,y),fill=ICE,width=5)
+            dot(d,x+83+79*((p*3)%1),y,11,GOLD)
+

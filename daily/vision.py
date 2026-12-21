@@ -82,13 +82,15 @@ def matcher():
 
 
 def valid(direct,subject,other):
-    return np.maximum(direct,subject)>=np.maximum(.210,other+.010)
+    # The subject alone must never rescue an unrelated visual cue.
+    return (direct>=.196) & (np.maximum(direct,subject)>=np.maximum(.210,other+.010))
 
 
-def assign(shots,subject,other,vectors):
+def assign(shots,subject,other,vectors,blocked=()):
     # Hardest shot first. Do not silently shift later shots to fill a gap.
     matches=valid(shots,subject,other)
-    ranking=np.maximum(shots,subject-.026)+.18*subject+.17*shots-.12*other
+    matches[:,list(blocked)]=False
+    ranking=1.22*shots+.14*subject-.24*other
     chosen=[None]*6
     taken=[]
     for i in sorted(range(6),key=lambda k: (int(matches[k].sum()), k)):

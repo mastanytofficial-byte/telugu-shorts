@@ -11,20 +11,20 @@ from sources import digest
 EDITIONS={
 'Sea salt': (
     (r'rocks on land.*salts dissolved',(
-        ('సముద్రంలో ఉప్పెక్కడిది?', 'ocean waves'),
-        ('ఓ కారణం మన నేల మీదున్న రాళ్లే!', 'river rocks'))),
+        ('సముద్రంలో ఉప్పు ఎక్కడిది?', 'ocean waves'),
+        ('కొంత ఉప్పు నేల మీదున్న రాళ్ల నుంచే వస్తుంది!', 'river rocks'))),
     (r'rainwater.*slightly acidic.*erodes rocks',(
         ('వాననీటిలో కొద్దిగా ఆమ్లత్వం ఉంటుంది.', 'rain drops'),
-        ('ఆ నీరు రాళ్లను నెమ్మదిగా కరిగిస్తుంది.', 'water over rocks'))),
+        ('ఆ నీరు రాళ్లను మెల్లగా అరిగిస్తుంది.', 'water over rocks'))),
     (r'ions.*streams and rivers.*ocean',(
-        ('అలా కరిగిన లవణాలు నదులతో సముద్రానికి చేరతాయి.', 'river mouth'),)),
+        ('కరిగిన లవణాలు నదుల ద్వారా సముద్రానికి చేరతాయి.', 'river mouth'),)),
     (r'(?:salt|hydrothermal).*vents in the seafloor|sources.*openings in the seafloor',(
         ('సముద్రం అడుగునున్న రంధ్రాల నుంచి కూడా లవణాలు వస్తాయి!', 'underwater ocean'),)),
 ),
 'Popcorn kernel': (
     (r'kernel.*pressure cooker',(
-        ('పాప్‌కార్న్ ఎందుకు పేలుతుంది?', 'popcorn popping'),
-        ('గింజలో కాస్త నీరు ఉంటుంది.', 'corn kernels'),
+        ('పాప్‌కార్న్ ఎలా పేలుతుంది?', 'popcorn popping'),
+        ('మొక్కజొన్న గింజలో కొద్దిగా నీరు ఉంటుంది.', 'corn kernels'),
         ('వేడెక్కగానే ఆ నీరు ఆవిరవుతుంది.', 'popcorn machine'),
         ('గింజలో ఒత్తిడి పెరుగుతుంది.', 'popping corn'))),
     (r'pressure.*kernel ruptures.*starch',(
@@ -34,20 +34,20 @@ EDITIONS={
 'Honey bee communication': (
     (r'bees communicate flower location.*danc',(
         ('తేనెటీగ డాన్స్ చేస్తుందా?', 'honey bees'),
-        ('పూలు ఎక్కడున్నాయో చెప్పడానికే ఆ డాన్స్!', 'bee flower'))),
+        ('తోటి తేనెటీగలకు పూల దారి చెప్పడానికే!', 'bee flower'))),
     (r'bee waggles.*straight line',(
-        ('తుట్టెలో ఒంటిని ఊపుతూ నేరుగా కదులుతుంది.', 'beehive'),)),
+        ('తుట్టెలో ఒంటిని ఊపుతూ నేరుగా కదులుతుంది.', 'bees on honeycomb'),)),
     (r'waggle run.*specific angle',(
-        ('అది కదిలే కోణం దిశను సూచిస్తుంది.', 'honeycomb bees'),)),
+        ('ఆ కదలికలోని కోణం పూలు ఏ వైపున్నాయో చెబుతుంది.', 'bees honeycomb'),)),
     (r'length.*waggle run.*how far',(
-        ('మరి పూలు ఎంత దూరంలో ఉన్నాయో?', 'honeybee flowers'),
-        ('నేరుగా కదిలే దారి పొడవే దానికి సంకేతం!', 'honey bees hive'))),
+        ('మరి పూలు ఎంత దూరంలో ఉన్నట్టు?', 'honeybee flowers'),
+        ('నేరుగా ఎక్కువ దూరం కదిలితే పూలు దూరంగా ఉన్నట్టే!', 'honey bees hive'))),
 ),
 'How eyes see': (
     (r'brain turns.*images',(
         ('చూసేది కళ్లా, మెదడా?', 'human eye'),)),
     (r'light passes through the cornea',(
-        ('కాంతి ముందుగా కంట్లోకి వెళ్తుంది.', 'eye macro'),)),
+        ('మొదట కాంతి కంట్లోకి వెళ్తుంది.', 'eye macro'),)),
     (r'lens.*focus.*retina',(
         ('లెన్స్ ఆ కాంతిని రెటీనా మీద కేంద్రీకరిస్తుంది.', 'iris eye'),)),
     (r'photoreceptors.*electrical signals',(
@@ -108,7 +108,7 @@ EDITIONS.update({
 ),
 'Atomic clocks in GPS': (
     (r'clocks.*drift over time',(
-        ('ఫోన్‌కి టైమెవరు చెప్తారు?', 'phone clock'),
+        ('ఫోన్‌కి టైమ్ ఎలా తెలుస్తుంది?', 'phone clock'),
         ('ఫోన్‌లో కూడా ఓ గడియారం ఉంటుంది.', 'smartphone clock'),
         ('కాలం గడిచే కొద్దీ దాని లెక్క తప్పొచ్చు.', 'digital clock'),
         ('సెల్ టవర్ నుంచి వచ్చే సంకేతాలు దాన్ని సరిచేస్తాయి.', 'cell tower'))),

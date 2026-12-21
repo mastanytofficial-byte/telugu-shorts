@@ -8,6 +8,8 @@ from design import W,H,font,word,paste,imprint,ICE,GOLD,WHITE,ease
 from speech import voice,RATE,write
 from render import validate,timestamp,FPS,SAMPLES
 from stories import Cue
+from footage import ReplaceClip
+from explain import diagram
 
 VOICES={'mindblowing':'Sadachbia','psychology':'Achernar','earth_space':'Algieba',
         'animal':'Algieba','money':'Sadachbia','history':'Algieba','human_body':'Achernar',
@@ -215,9 +217,9 @@ def audit_images(scores):
         window=slice(i*3,i*3+3)
         focus=np.maximum(direct[window],topic[window])
         if not row[1] or row.sum()<2 or min(focus)<.18:
-            raise ValueError('Picture mismatch in shot '+str(i+1)+' '+str(focus.round(3)))
+            raise ReplaceClip(i,'Picture mismatch '+str(focus.round(3)))
         if any(vec[i*3+1]@vec[j*3+1]>.973 for j in range(i)):
-            raise ValueError('Almost identical footage')
+            raise ReplaceClip(i,'Almost identical footage')
         result.append([round(float(t),4) for t in focus])
     return result
 
@@ -240,6 +242,7 @@ def encode(folder,topic,shots,paths,spans,v):
         try:
             for i,((cue,a,b),path) in enumerate(zip(spans,paths,strict=True)):
                 for j,im in enumerate(stream_clip(path,b-a)):
+                    diagram(im,topic.name,i,j/(b-a))
                     out=overlay(im,cue,i,j/(b-a))
                     if i==0 and j==(b-a)//2:
                         out.save(folder/'cover.jpg',quality=93)
@@ -247,7 +250,12 @@ def encode(folder,topic,shots,paths,spans,v):
         finally:
             proc.stdin.close()
         if proc.wait(): raise ValueError('Encoding failed')
-    measurements=validate(target,spans)
+    try:
+        measurements=validate(target,spans)
+    except ValueError as exc:
+        if str(exc).startswith('Blank or static shot: line'):
+            raise ReplaceClip(int(str(exc)[-1])-1,'Static picture') from None
+        raise
     measurements['voice_match']=verify_voice(target,spans,v)
     measurements['visual_match']=audit_images(matcher().score(topic,shots,rendered_images(target,spans)))
     (folder/'short.srt').write_text(''.join(f'{i}\n{timestamp(a/FPS)} --> {timestamp(b/FPS)}\n{cue.speech}\n\n'

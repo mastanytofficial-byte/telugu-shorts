@@ -15,6 +15,8 @@ def download(url,limit):
     if parsed.scheme!='https' or parsed.hostname not in ('images.pexels.com','videos.pexels.com'):
         raise ValueError('Only Pexels media files are allowed')
     with urlopen(Request(url,headers={'User-Agent':'FactverseTelugu/1.0'}),timeout=22) as r:
+        if int(r.headers.get('Content-Length') or 0)>limit:
+            raise ValueError('Media over size limit')
         body=r.read(limit+1)
     if not body or len(body)>limit:
         raise ValueError('Empty or oversize media')
@@ -51,7 +53,7 @@ def assemble(topic,shots,used,omit):
     queries=list(dict.fromkeys([topic.subject]+[s['visual'].lower() for s in shots]))
     seen=set(used)|set(omit)
     pool=[]
-    for query in queries[:6]:
+    for query in queries[:7]:
         try:
             results=search(query)
         except (OSError,KeyError,ValueError) as e:
@@ -68,7 +70,7 @@ def assemble(topic,shots,used,omit):
             pool.append(dict(id=item['id'],image=item['image'],clip=link,url=item['url'],by=item['user']['name']))
             seen.add(item['id'])
             picked+=1
-            if picked>=(11 if query==topic.subject else 5):break
+            if picked>=(12 if query==topic.subject else 7):break
     print("CANDIDATES",len(pool),flush=True)
     # Preserve coverage of each subject when there are many visual queries.
     with ThreadPoolExecutor(5) as workers:
@@ -89,23 +91,48 @@ def assemble(topic,shots,used,omit):
     return items,pics
 
 
-def plan(topic,shots,items,pics):
-    scores=matcher().score(topic,shots,pics)
-    ids=assign(*scores)
-    chosen=[items[i] for i in ids]
-    print('Selected clips',[x['url'].split('/')[-2] for x in chosen],flush=True)
-    return chosen
+
+class ReplaceClip(ValueError):
+    def __init__(self,index,message):
+        self.index=index
+        super().__init__(f'Shot {index+1}. {message}')
 
 
-def fetch_clips(chosen,folder):
-    def save(pair):
-        i,item=pair
-        path=folder/f'clip{i}.mp4'
+def fetch(item,folder):
+    path=folder/f"stock-{int(item['id'])}.mp4"
+    if path.exists():return path
+    try:
         path.write_bytes(download(item['clip'],65_000_000))
         meta=json.loads(subprocess.check_output(['ffprobe','-v','error','-protocol_whitelist','file,pipe',
             '-select_streams','v:0','-show_streams','-of','json',str(path)]))['streams'][0]
-        if min(meta['width'],meta['height'])<610 or float(meta['duration'])<4.7:
+        if min(meta['width'],meta['height'])<610 or float(meta['duration'])<5:
             raise ValueError('Footage is too short or small')
         return path
-    with ThreadPoolExecutor(3) as workers:
-        return list(workers.map(save,enumerate(chosen)))
+    except (ValueError,IndexError,KeyError,OSError,subprocess.CalledProcessError) as e:
+        print('Skipped media',item['id'],type(e).__name__)
+        path.unlink(missing_ok=True)
+        return None
+
+
+def render_with_replacements(topic,shots,items,pics,folder,spans,v,render):
+    scores=matcher().score(topic,shots,pics)
+    blocked=set()
+    renders=0
+    for attempt in range(8):
+        ids=assign(*scores,blocked=blocked)
+        chosen=[items[i] for i in ids]
+        print('Selected clips',[x['url'].split('/')[-2] for x in chosen],flush=True)
+        with ThreadPoolExecutor(3) as workers:
+            paths=list(workers.map(lambda item:fetch(item,folder),chosen))
+        if None in paths:
+            blocked.update(i for i,path in zip(ids,paths) if path is None)
+            continue
+        try:
+            renders+=1
+            return chosen,render(folder,topic,shots,paths,spans,v)
+        except ReplaceClip as exc:
+            print('Replace clip after decode',exc,flush=True)
+            if renders>=4:raise
+            blocked.add(ids[exc.index])
+    raise ValueError('No complete set of suitable clips')
+
