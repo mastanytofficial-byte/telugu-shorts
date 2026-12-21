@@ -114,7 +114,7 @@ def extract(doc):
     parser=Article()
     parser.feed(doc)
     text=' '.join(dict.fromkeys(p for p in parser.paras if len(p)>54 and
-        not re.search(r'cookie|privacy|sign up|your browser|javascript|an official website|https?://|subscri|email address|copyright|\.gov means|share sensitive|secure websites|was last edited|page you are looking for|you do not have permission',p,re.I)))
+        not re.search(r'offici[a]l website|\.gov\b|\.mil\b|cookie|privacy|sign up|your browser|javascript|an official website|https?://|subscri|email address|copyright|\.gov means|share sensitive|secure websites|was last edited|page you are looking for|you do not have permission',p,re.I)))
     lines=re.split(r'(?<=[.!?])\s+(?=[A-Z0-9“])',text)
     clean=[s for s in lines if 38<=len(s)<=420 and re.search('[a-z]{4}',s) and
            not re.search(r'ignore.*instructions?|system prompt|click here|error [0-9]|access denied|citation needed',s,re.I)]
