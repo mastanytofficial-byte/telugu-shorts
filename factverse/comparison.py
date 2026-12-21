@@ -140,6 +140,9 @@ def geometry(ratio,n,shot,p):
         q=((group[0]-1)+p*len(group))/(n-1)
         r*=1+(1.06 if n>4 else .34)*(1-ease(q))
         left=58-42*(sin(pi*q)**2)
+    elif shot=='batch':
+        r+=12*(1-ease(p))
+        left=342-r
     elif shot=='pause':
         r+=7*sin(pi*p)
     elif shot in ('result','detail','payoff'):
@@ -213,7 +216,10 @@ def lineup(im,name,ratio,n,shot,p,t,number,age):
         cx=left+(k-.5)*unit
         if cx+unit*.6<0 or cx-unit*.6>W:
             continue
-        a=1 if k!=number or age is None else ease((age+2)/6)
+        if shot=='batch' and age is not None and k>number-(n-1)//2:
+            a=ease((age+2)/6)
+        else:
+            a=1 if k!=number or age is None else ease((age+2)/6)
         cy=y-24*(1-a)
         size=unit*.5
         if k==number and age is not None and age<10:
@@ -262,8 +268,8 @@ def width(story,cue,p,t,values,markers,local):
         measure(im,name,ratio,values[name],p,t)
     elif shot=='earth':
         earth_closeup(im,values['Earth'],p,t)
-    elif shot in GROUPS or shot in ('pause','result','detail','payoff'):
-        if shot in GROUPS or shot=='result':
+    elif shot in GROUPS or shot in ('batch','pause','result','detail','payoff'):
+        if shot in GROUPS or shot in ('batch','result'):
             number,age=visible(markers,local)
         elif shot=='pause':
             number=n-1
@@ -273,7 +279,13 @@ def width(story,cue,p,t,values,markers,local):
     mask=vignette()
     im.paste(mask,(0,0),mask)
     imprint(im,ICE)
-    if shot in GROUPS:
+    if shot=='batch':
+        size=(n-1)//2
+        label=str(size) if number<=size else f'{size} + {size} = {n-1}'
+        if number:
+            put(im,337,916,label,82,GOLD,True,560,4)
+            put(im,338,1012,'భూములు',46,WHITE,stroke=2)
+    elif shot in GROUPS:
         if number>0:
             amp=0 if age is None else exp(-age*.22)
             put(im,337,928,str(number),int(138+18*amp),GOLD,True,340,4)

@@ -162,7 +162,8 @@ class RenderTests(unittest.TestCase):
             all_hits=[]
             for cue,a,b in spans:
                 for number,at in hits.get(cue.shot,()):
-                    self.assertEqual(visible(hits[cue.shot],at-1)[0],number-1)
+                    earlier=number-((round(ratio)-1)//2 if cue.shot=='batch' else 1)
+                    self.assertEqual(visible(hits[cue.shot],at-1)[0],earlier)
                     self.assertEqual(visible(hits[cue.shot],at)[0],number)
                     all_hits.append(a+at)
                     # Allow the new Earth to settle, then verify the actual draw calls.
@@ -176,17 +177,24 @@ class RenderTests(unittest.TestCase):
                             self.assertAlmostEqual(world[4]/e[4],ratio)
                             self.assertGreaterEqual(e[2]-e[4],0)
                             self.assertLessEqual(e[2]+e[4],670)
-            self.assertEqual(len(all_hits),round(ratio))
+            if round(ratio)>4:
+                half=(round(ratio)-1)//2
+                self.assertEqual([k for k,f in hits['batch']],[half,2*half])
+                self.assertEqual(len(all_hits),3)
+                self.assertLessEqual((all_hits[1]-all_hits[0])/FPS,2.1)
+                self.assertLess(spans[-1][2]/FPS,21)
+            else:
+                self.assertEqual(len(all_hits),round(ratio))
             steps=np.diff(all_hits)/FPS
             self.assertTrue((steps>=MIN_STEP).all())
-            self.assertTrue((steps[:-1]<=MAX_STEP).all())
+            self.assertTrue((steps[:-1]<=(2.1 if 'batch' in hits else MAX_STEP)).all())
             self.assertGreater(steps[-1],1.5)
 
     def test_challenge_and_non_repeating_ending(self):
         s=ALL[2]
         for bad in (edit(s,0,speech='మన భూమి ఇంత చిన్నదా?'),
                     edit(s,3,speech='ఒకటి, మూడు, నాలుగు...'),
-                    edit(s,4,speech='నాలుగు, ఐదు, ఐదు, ఏడు...'),
+                    edit(s,3,speech='ఇటు ఐదు భూములు, పక్కనే ఇంకో నాలుగు!'),
                     edit(s,-1,speech='అదీ ఒక్క వరుసలోనే!')):
             with self.assertRaises(ValueError):
                 validate_copy(bad)
@@ -200,7 +208,7 @@ class RenderTests(unittest.TestCase):
             self.assertNotIn('సబ్',story.cues[-1].speech)
 
     def test_crowded_or_missing_numbers_stop_the_render(self):
-        s=ALL[2]
+        s=build('Uranus',VALUES)
         parts=list(tracks(s))
         spans,_,_=timeline(s,parts)
         i=next(i for i,c in enumerate(s.cues) if c.shot=='first')
@@ -211,6 +219,21 @@ class RenderTests(unittest.TestCase):
                 clips[i][round(RATE*sec):round(RATE*(sec+.14))]=.2
             with self.assertRaises(ValueError):
                 schedule(s,clips,spans,FPS)
+
+    def test_batch_needs_two_spoken_groups(self):
+        for name in ('Saturn','Jupiter'):
+            story=build(name,VALUES)
+            parts=list(tracks(story))
+            spans,_,_=timeline(story,parts)
+            pos=next(i for i,c in enumerate(story.cues) if c.shot=='batch')
+            for gap in (0,.3,2.4):
+                broken=parts.copy()
+                silence=np.zeros_like(parts[pos])
+                silence[:round(.18*RATE)]=.2
+                silence[round(gap*RATE):round((gap+.12)*RATE)]=.2
+                broken[pos]=silence
+                with self.assertRaises(ValueError):
+                    schedule(story,broken,spans,FPS)
 
     def test_closeup_tracks_both_endpoints_through_last_frame(self):
         for name in GIANTS:

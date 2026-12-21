@@ -77,6 +77,7 @@ def score(story, spans, fps, voice, hits):
         # An opening impact, bowed fifths and a rising sequence locked to the spoken count.
         note(0,62,.052,.54,.008,bus=fx,bend=5.)
         note(.01,124,.025,.24,.012,fx)
+        count_start=starts.get('batch',starts.get('first'))
         for i,t in enumerate(np.arange(0,n/RATE,.378)):
             root=(98,73.416,87.307,65.406)[i//8%4]
             if i%8==0:
@@ -85,9 +86,9 @@ def score(story, spans, fps, voice, hits):
                     note(t,root*k+.7,.011,1.2,.54,colour=.075)
             if i%4==0:
                 note(t,root,.034,.335,colour=.29)
-            if t<starts['first'] and i%4 in (1,2,3):
+            if t<count_start and i%4 in (1,2,3):
                 note(t,root*(3,6,4,4.5)[i%4],.016,.27,.017,colour=.12)
-            if starts['first']<=t<starts['pause'] and i%2==0:
+            if count_start<=t<starts['pause'] and i%2==0:
                 note(t,76,.021,.073,bend=1.9)
         rustle(starts['measure']-.54,.92,.029,True)
         rustle(starts['earth']-.22,.54,.023,True)

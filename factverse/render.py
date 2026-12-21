@@ -30,8 +30,8 @@ def timeline(story, tracks):
         if cue.shot in ('gap','scan','pause'):
             gap=.27
         if story.slug.startswith('width-'):
-            if cue.shot in GROUPS:
-                gap=.24 if cue.shot in ('last','eighth') else .19
+            if cue.shot in GROUPS or cue.shot=='batch':
+                gap=.19
             elif cue.shot=='payoff':
                 gap=.53
             elif cue.shot in ('detail','result'):
@@ -167,7 +167,7 @@ def render(story,tracks,output,source):
         review = dict(source,title=story.title,seconds=total/FPS,count_events=count_events,
             measurements=metrics, map_credit=CREDIT if story.category=='earth_space' else None,shots=[
             dict(shot=cue.shot,start=a/FPS,end=b/FPS,speech=cue.speech,
-                 caption=cue.caption if cue.shot not in GROUPS else
+                 caption=cue.caption if cue.shot not in GROUPS and cue.shot!='batch' else
                          [e['caption'] for e in count_events if a<=e['frame']<b],
                  voice=delivery(story,cue)[0],take=key(story,cue))
             for cue,a,b in spans])

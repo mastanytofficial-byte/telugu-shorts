@@ -79,8 +79,8 @@ def validate(story, approved):
 CUTS = {
     'price': 'choice offer scan same anchor tag compare name ask subscribe',
     'venus': 'planet puzzle reveal orbit year turn spin gap difference subscribe',
-    'width-jupiter': 'guess measure earth first middle last pause result payoff',
-    'width-saturn': 'guess measure earth first middle eighth pause result detail payoff',
+    'width-jupiter': 'guess measure earth batch pause result payoff',
+    'width-saturn': 'guess measure earth batch pause result detail payoff',
     'width-neptune': 'guess measure earth first pause result detail payoff',
     'width-uranus': 'guess measure earth first pause result detail payoff',
 }
@@ -110,6 +110,12 @@ def validate_copy(story):
             not story.cues[-1].speech.startswith('దాదాపు ') or any('సబ్' in c.speech for c in story.cues)):
             raise ValueError('Use a measurable challenge and end on a new finding')
         for cue in story.cues:
+            if cue.shot=='pause' and cue.speech!='అరే! ఇంకా చోటుందే!':
+                raise ValueError('Unexpected speech at reveal')
+            if cue.shot=='batch':
+                word=WORDS[(n-1)//2-1]
+                if cue.speech!=f'ఇటు {word} భూములు, పక్కనే ఇంకో {word}!' or cue.caption!=f'{n-1} భూములు':
+                    raise ValueError('Check the two equal groups')
             if cue.shot in GROUPS:
                 words=re.findall(r'[ఀ-౿]+',cue.speech)
                 if words!=[WORDS[k-1] for k in GROUPS[cue.shot]]:
