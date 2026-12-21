@@ -1,0 +1,47 @@
+name: Listen to Telugu endings
+on:
+  push:
+    branches: [test/factverse-telugu-preview]
+    paths: [.github/workflows/reading-check.yml]
+permissions:
+  contents: read
+jobs:
+  read:
+    if: github.ref == 'refs/heads/test/factverse-telugu-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-numpy
+      - name: Record alternate readings for the comparison previews
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: |
+          PYTHONPATH=factverse /usr/bin/python3 - <<'PY'
+          from speech import voice,write,RATE
+          from pathlib import Path
+          import json
+          out=Path('readings')
+          out.mkdir()
+          lines={}
+          for name,artist,sentence,rate in [
+              ('Jupiter','Algieba','దాదాపు రెండు వేల ఏడు వందల కిలోమీటర్ల ఖాళీ మిగులుతుంది.',1.04),
+              ('Saturn','Sadachbia','దాదాపు ఐదు వేల ఏడు వందల కిలోమీటర్ల ఖాళీ మిగులుతుంది.',1.04),
+              ('Neptune','Leda','దాదాపు పదిహేను వందల కిలోమీటర్లు అంచు దాటుతుంది.',1.045),
+              ('Uranus','Puck','దాదాపు వంద కిలోమీటర్ల ఖాళీ మిగులుతుంది.',1.035),
+              ('Venus','Fenrir','ఇంకా దాదాపు పద్దెనిమిది రోజులు పడతాయి.',1.015)]:
+              for pace in [rate,round(rate+.07,3)]:
+                  key=f'{name}-{pace}'
+                  x=voice(sentence,artist=artist,pace=pace)
+                  write(out/(key+'.wav'),x)
+                  lines[key]=[artist,sentence,pace]
+                  print(key,round(len(x)/RATE,2),flush=True)
+          (out/'lines.json').write_text(json.dumps(lines,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          path: readings/
+          name: te-readings
+          retention-days: 1
