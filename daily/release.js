@@ -108,6 +108,7 @@ async function publish(root,env,getClient) {
   const folder=path.join(root,'work','verified'), stateFile=path.join(root,'state.json');
   const {report,state}=validate(folder,stateFile,env);
   assert.equal(report.mode,'scheduled');
+  assert.notEqual(report.writer,'editorial-te');
   const requestBody=body(report);
   const youtube=getClient();
   // Consume this release before the one external write. Never retry an ambiguous upload.

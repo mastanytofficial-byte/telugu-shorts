@@ -228,6 +228,10 @@ def encode(folder,topic,shots,paths,spans,v):
     from vision import matcher
     if len(paths)!=6 or len(set(paths))!=6:
         raise ValueError('Missing or repeated media')
+    from editions import EDITIONS
+    # Draw an explanatory insert only when every line matches its reviewed sequence.
+    reference=[s for _,group in EDITIONS.get(topic.name,()) for s,q in group]
+    illustrated=reference==[s['line'] for s in shots]
     target=folder/'short.mp4'
     end=spans[-1][-1]
     write(folder/'voice.wav',mix(v,spans,topic.category))
@@ -242,7 +246,7 @@ def encode(folder,topic,shots,paths,spans,v):
         try:
             for i,((cue,a,b),path) in enumerate(zip(spans,paths,strict=True)):
                 for j,im in enumerate(stream_clip(path,b-a)):
-                    diagram(im,topic.name,i,j/(b-a))
+                    if illustrated:diagram(im,topic.name,i,j/(b-a))
                     out=overlay(im,cue,i,j/(b-a))
                     if i==0 and j==(b-a)//2:
                         out.save(folder/'cover.jpg',quality=93)

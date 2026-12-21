@@ -84,13 +84,22 @@ def queue(state, category, seed):
     if not fresh:
         return []
     offset=seed%len(fresh)
-    # Use each source-bound edition once while it is new. Then rotate fresh evidence.
     rotated=fresh[offset:]+fresh[:offset]
-    first=options[0]
-    if first in rotated and key(first.name) not in last:
-        rotated.remove(first)
-        rotated.insert(0,first)
-    return rotated
+    # Start with primary references, rotating within each group.
+    return sorted(rotated,key=lambda t: 'wikipedia.org' in t.url)
+
+
+def evidence(lines):
+    # A compact, connected passage usually explains more than a page introduction.
+    # Prefer a process with a reason and an observable result. Keep source order.
+    def score(sentence):
+        words=sentence.casefold()
+        return (3*bool(re.search(r'\b(?:because|allows?|helps?|causes?|as a result|therefore|enables?|in order to|so that|produces?|turns? into|converts?|depends? on|forms? when|unlike|prevents?)\b',words))
+                +bool(re.search(r'\b(?:when|if|but|while|through|instead|during|whereas|how|until|then|able to)\b',words))
+                +.5*(55<=len(sentence)<=190)
+                -2*bool(re.search(r'\d{3,}|\b(?:species of|latin|greek|taxonom|genus|described by|billion|million|named after|scientific name|ISBN)\b',words)))
+    windows=[lines[i:i+7] for i in range(max(1,len(lines)-6))]
+    return max(windows,key=lambda block:sum(map(score,block)))
 
 
 class Article(HTMLParser):

@@ -1,5 +1,5 @@
 """Shared daily entry point. No publishing credentials or state writes."""
-import argparse,json,os,hashlib,shutil,subprocess,sys,time
+import argparse,json,os,hashlib,subprocess,sys,time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -8,7 +8,7 @@ sys.path.insert(0,str(ROOT/'factverse'))
 from editions import EDITIONS,bind
 from editor import compose,validate
 from footage import assemble,render_with_replacements
-from sources import CATEGORIES,read,queue,topics,digest,key
+from sources import CATEGORIES,read,queue,topics,digest,evidence
 from cut import encode,narrate,timed,layout,VOICES,FPS
 
 OUTPUT=('short.mp4','short.srt','cover.jpg')
@@ -18,17 +18,18 @@ def file_hash(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def candidate(topic,state,history,tmp,output):
+def candidate(topic,state,history,tmp,output,*,example=False):
     print('TRY',topic.category,topic.name,flush=True)
     lines=read(topic)
     past=set(state.get('sourceDigests',[]))
     fragments=[s for s in lines if digest(s) not in past]
     if len(fragments)<2:raise ValueError('Used this evidence before')
-    if topic.name in EDITIONS:
+    if example:
+        if output==ROOT/'work'/'verified':raise ValueError('Examples are for preview only')
         selected=fragments
         info=bind(topic,selected)
     else:
-        selected=fragments[:15]
+        selected=evidence(fragments)
         info=compose(topic,selected,state)
     shots=info['shots']
     print('DIALOGUE',' '.join(s['line'] for s in shots),flush=True)
@@ -69,7 +70,7 @@ def generate(state,output,requested=None,fresh=False):
         for topic in choices[:(1 if requested and not fresh else 3)]:
             try:
                 with TemporaryDirectory() as tmp:
-                    return candidate(topic,state,history,Path(tmp),output)
+                    return candidate(topic,state,history,Path(tmp),output,example=bool(requested and not fresh))
             except (ValueError,RuntimeError,OSError,subprocess.CalledProcessError,KeyError) as exc:
                 message=str(exc)[:175] if isinstance(exc,(ValueError,RuntimeError)) else type(exc).__name__
                 print('REJECT',topic.name,message,flush=True)
@@ -80,24 +81,22 @@ def generate(state,output,requested=None,fresh=False):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--preview',choices=CATEGORIES,nargs='+')
+    parser.add_argument('--preview',choices=(*CATEGORIES,'next'),nargs='+',required=True)
     parser.add_argument('--fresh',action='store_true')
     args=parser.parse_args()
-    if args.fresh and not args.preview:parser.error('Fresh samples require a category')
+    if args.fresh and 'next' in args.preview:parser.error('The next story already uses fresh evidence')
     state=json.loads((ROOT/'state.json').read_bytes())
     if args.preview:
         failed=[]
         for cat in args.preview:
             try:
                 folder=ROOT/'samples'/(('fresh-' if args.fresh else '')+cat)
-                info=generate(state,folder,cat,args.fresh)
+                info=generate(state,folder,None if cat=='next' else cat,args.fresh)
                 state.setdefault('mediaIds',[]).extend(s['media']['id'] for s in info['shots'])
             except RuntimeError as exc:
                 print('NO RELEASE',cat,str(exc)[:140],flush=True)
                 failed.append(cat)
         if failed:raise RuntimeError('Incomplete preview: '+','.join(failed))
-    else:
-        generate(state,ROOT/'work'/'verified')
 
 
 if __name__=='__main__':

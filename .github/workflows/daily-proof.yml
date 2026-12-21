@@ -17,8 +17,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - name: Prepare Telugu text, audio and visual matching
-        run: bash daily/install.sh
+        run: |
+          npm ci --omit=dev --ignore-scripts
+          bash daily/install.sh
+      - name: Check the automated producer and simulated uploads
+        run: |
+          node --test daily/release.test.js
+          .venv/bin/python -m unittest discover -s daily -v
       - name: Test sources in all ten categories
         run: .venv/bin/python -u daily/sources.py
       - name: Generate samples using the daily pipeline
@@ -28,8 +37,9 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           rc=0
-          npm start -- --preview animal --fresh || rc=1
+          npm start -- --preview ocean --fresh || rc=1
           npm start -- --preview ocean food animal human_body || rc=1
+          npm start -- --preview animal --fresh || rc=1
           exit "$rc"
       - name: Verify no state changes
         if: always()
