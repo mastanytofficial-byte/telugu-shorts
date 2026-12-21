@@ -65,6 +65,7 @@ def assemble(topic,shots,used,omit):
         if results and not pool:print('Video host',urlparse(results[0]['video_files'][0]['link']).hostname,flush=True)
         picked=0
         for item in results:
+            if not species_ok(topic.subject,item.get('url','')):continue
             if item['id'] in seen or item.get('duration',0)<5:
                 continue
             link=select_file(item)
@@ -114,6 +115,15 @@ def fetch(item,folder):
         print('Skipped media',item['id'],type(e).__name__)
         path.unlink(missing_ok=True)
         return None
+
+
+def species_ok(subject,url):
+    forbidden={
+        'blue whale':('humpback','killer-whale','dolphin','orca','whale-shark','sperm-whale'),
+        'humpback whale':('killer-whale','dolphin','orca','whale-shark','sperm-whale','blue-whale'),
+        'orca':('humpback','dolphin','whale-shark','sperm-whale','blue-whale')}
+    slug=urlparse(url).path.lower()
+    return not any(term in slug for term in forbidden.get(subject,()))
 
 
 def calf_clip(url):

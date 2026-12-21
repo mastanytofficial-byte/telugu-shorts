@@ -134,6 +134,10 @@ class Stories(unittest.TestCase):
             shots=measurements.compose(ocean,records)['shots']
             self.assertEqual(shots[4]['insert'][0],f'≈ {metres} m')
             self.assertIn(measurements.number(metres),shots[4]['line'])
+            frame=Image.new('RGB',(720,1280))
+            explain.bus_scale(frame,*shots[5]['bus_scale'],.9)
+            x,y,right,bottom=frame.getbbox()
+            self.assertTrue(80<=x<right<=590 and 100<=y<bottom<=240)
         with self.assertRaises(ValueError):
             measurements.fields(ocean.url,'Length Unknown. Weight up to 6 tons')
 

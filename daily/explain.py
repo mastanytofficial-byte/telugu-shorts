@@ -81,9 +81,9 @@ def diagram(im,name,i,p):
 def bus_scale(im,count,metres,p):
     # One bus spans 10 m on this ruler, including when the last bus overhangs.
     d=ImageDraw.Draw(im)
-    size=min(196,408//count)
-    x=337-size*count//2
-    y=536
+    size=min(196,int(408/max(count,metres/10)))
+    x=337-round(size*max(count,metres/10)/2)
+    y=181
     box(d,337,y,455,89,26,INK)
     for i in range(count):
         u=x+i*size

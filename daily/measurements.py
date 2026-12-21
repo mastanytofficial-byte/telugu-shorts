@@ -95,7 +95,7 @@ def build(topic,records):
         lines=[(opening,1,'swimming'),
                (f'ఇది {label}.',2,'surfacing'),
                ('పది మీటర్ల బస్సుని ఊహించుకోండి.',1,'ocean'),
-               ('ఇది ఎంత పొడవు పెరగగలదో తెలుసా?',1,'breaching'),
+               ('ఇది ఎంత పొడవు పెరగగలదో తెలుసా?',1,'underwater'),
                ('దాదాపు '+number(metres)+' మీటర్ల వరకు!',1,'diving'),
                (('అంటే దాదాపు '+scale+' పొడవన్నమాట!'),1,'tail')]
         inserts={2:('10 m','ఊహించిన బస్సు'),4:('≈ '+str(metres)+' m','గరిష్ఠ పొడవు'),
