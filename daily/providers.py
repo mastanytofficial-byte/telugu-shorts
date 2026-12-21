@@ -55,8 +55,8 @@ def groq(prompt,media=(),model='openai/gpt-oss-120b',limit=1700):
     return obj(data['choices'][0]['message']['content'])
 
 
-WRITER=('gemini-2.5-flash','openai/gpt-oss-120b','gemini-2.5-flash-lite')
-READER=('openai/gpt-oss-120b','gemini-2.5-flash','openai/gpt-oss-20b')
+WRITER=('openai/gpt-oss-120b','openai/gpt-oss-20b')
+READER=('openai/gpt-oss-20b','openai/gpt-oss-120b')
 VISION=('gemini-2.5-flash','gemini-2.5-flash-lite','qwen/qwen3.8-27b')
 
 
