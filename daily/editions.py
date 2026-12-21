@@ -71,3 +71,72 @@ def bind(topic,source):
     refs=sorted({s['ref'] for s in rows})
     return dict(shots=rows,writer='editorial-te',reviewer='source-rules-v4',
                 references=[dict(index=i,digest=digest(source[i-1])) for i in refs])
+
+EDITIONS.update({
+'Moon phases': (
+    (r'(?:illuminates half|illuminated half).*moon',(
+        ('చంద్రుడు సన్నబడతాడా?', 'crescent moon'),)),
+    (r'(?:reflected sunlight|reflects.*sunlight)',(
+        ('చంద్రుడికి సొంత వెలుగు లేదు.', 'moon'),
+        ('వెన్నెల అంటే తిరిగి మనవైపు వచ్చే సూర్యకాంతే!', 'moonlight'))),
+    (r'sun always illuminates half',(
+        ('చంద్రుడి మీద సగభాగానికి సూర్యకాంతి పడుతుంది.', 'moon surface'),
+        ('చంద్రుడు భూమి చుట్టూ తిరుగుతుంటాడు.', 'moon sky'))),
+    (r'illuminated half.*changes',(
+        ('వెలుగున్న భాగం మనకు ఎంత కనిపిస్తుందనేదే మారుతుంది!', 'moon phases'),)),
+),
+'Taj Mahal': (
+    (r'(?:false sarcophagi|likenesses of the tombs)',(
+        ('తాజ్‌మహల్‌లో సమాధులెక్కడ?', 'Taj Mahal'),
+        ('మధ్య గదిలో కనిపించేవే అనుకుంటున్నారా?', 'Taj Mahal Agra'),
+        ('అవి అసలు సమాధుల నమూనాలు!', 'Taj Mahal marble'))),
+    (r'actual burials.*below|real ones.*basement',(
+        ('ముంతాజ్‌, షాజహాన్‌ల సమాధులు కింది గదిలో ఉన్నాయి.', 'Taj Mahal India'),)),
+    (r'stairway leads.*lower tomb chamber',(
+        ('కింది గదికి దారి ఎక్కడుందో తెలుసా?', 'Taj Mahal entrance'),
+        ('దక్షిణ ద్వారం దగ్గర కిందికి మెట్లున్నాయి!', 'Taj Mahal arch'))),
+),
+'Paper currency': (
+    (r'paper.*linen.*cotton',(
+        ('డాలర్ నోటులో పత్తి?', 'dollar bill'),
+        ('అమెరికా డాలర్ నోటుని ఓసారి చూడండి.', 'US dollar'),
+        ('ఆ కాగితంలో ఎక్కువ భాగం పత్తే!', 'cotton plant'),
+        ('మిగతా భాగం లినెన్‌తో తయారవుతుంది.', 'linen fabric'))),
+    (r'fine lines.*dots and dashes',(
+        ('మరి నోటు మీద బొమ్మల సంగతేంటి?', 'dollar portrait'),
+        ('చిన్న చిన్న గీతలు, చుక్కలతో ఆ వివరాలు చెక్కుతారు!', 'dollar macro'))),
+),
+'Atomic clocks in GPS': (
+    (r'clocks.*drift over time',(
+        ('ఫోన్‌కి టైమెవరు చెప్తారు?', 'phone clock'),
+        ('ఫోన్‌లో కూడా ఓ గడియారం ఉంటుంది.', 'smartphone clock'),
+        ('కాలం గడిచే కొద్దీ దాని లెక్క తప్పొచ్చు.', 'digital clock'),
+        ('సెల్ టవర్ నుంచి వచ్చే సంకేతాలు దాన్ని సరిచేస్తాయి.', 'cell tower'))),
+    (r'towers.*GPS.*satellites.*atomic clocks',(
+        ('ఆ టవర్లకు ఉపగ్రహాల నుంచి సంకేతాలు వస్తాయి.', 'satellite in space'),
+        ('ఆ ఉపగ్రహాల్లో ఉన్నవి అణు గడియారాలు!', 'satellite orbit'))),
+),
+'Floating ice': (
+    (r'ice.*less dense.*liquid water.*float',(
+        ('మంచు ఎందుకు తేలుతుంది?', 'ice cubes water'),
+        ('మంచైనా, నీరైనా పదార్థం ఒక్కటే కదా?', 'ice melting'))),
+    (r'(?:density.*mass.*volume|mass per unit volume)',(
+        ('ఒకే పరిమాణంలో మంచునీ నీటినీ తీసుకుందాం.', 'ice water'),)),
+    (r'ice.*less dense.*liquid water',(
+        ('ఆ రెండింటిలో మంచు తేలికగా ఉంటుంది.', 'floating ice'),
+        ('అంటే మంచు సాంద్రత తక్కువ.', 'iceberg'),
+        ('అందుకే నీళ్లలో వేసిన మంచుముక్క పైకి వస్తుంది!', 'ice cubes glass'))),
+),
+'Stroop effect': (
+    (r'(?:incongruent mismatch|font color.*mismatch)',(
+        ('ఏ రంగులో రాశాం?', 'blue ink'),
+        ('పదాన్ని చదవకుండా రంగు చెప్పండి.', 'blue paint'),
+        ('ఎరుపు అని రాసినా, రంగు మాత్రం నీలం!', 'blue ink water'))),
+    (r'(?:take longer.*errors|slower and more difficult)',(
+        ('పదమూ రంగూ వేరైతే కాస్త తికమకగా ఉంటుంది.', 'color ink'),
+        ('రంగు చెప్పడానికి ఎక్కువ సమయం పట్టొచ్చు.', 'colored ink'))),
+    (r'stroop effect.*(?:delay|reaction time)',(
+        ('దీన్నే స్ట్రూప్ ప్రభావం అంటారు!', 'blue color'),)),
+),
+})
+

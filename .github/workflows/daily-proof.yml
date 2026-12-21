@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: daily-dry-run-${{ github.ref }}
+  group: daily-telugu-v4-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   integration:
@@ -21,7 +21,9 @@ jobs:
         run: bash daily/install.sh
       - name: Test sources in all ten categories
         run: .venv/bin/python -u daily/sources.py
+        id: references
       - name: Generate samples using the daily pipeline
+        if: always()
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}

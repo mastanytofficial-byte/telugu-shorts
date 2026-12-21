@@ -65,7 +65,7 @@ def generate(state,output,requested=None):
     first=state['runCount']%len(CATEGORIES)
     cats=[requested] if requested else [CATEGORIES[(first+i)%len(CATEGORIES)] for i in range(3)]
     for cat in cats:
-        choices=list(topics(cat)) if requested else queue(state,cat,seed)
+        choices=[t for t in topics(cat) if t.name in EDITIONS] if requested else queue(state,cat,seed)
         for topic in choices[:(1 if requested else 3)]:
             try:
                 with TemporaryDirectory() as tmp:

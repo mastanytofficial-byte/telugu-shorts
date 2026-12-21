@@ -12,7 +12,7 @@ from vision import matcher,assign
 
 def download(url,limit):
     parsed=urlparse(url)
-    if parsed.scheme!='https' or parsed.hostname not in ('images.pexels.com','videos.pexels.com','player.vimeo.com'):
+    if parsed.scheme!='https' or parsed.hostname not in ('images.pexels.com','videos.pexels.com'):
         raise ValueError('Only Pexels media files are allowed')
     with urlopen(Request(url,headers={'User-Agent':'FactverseTelugu/1.0'}),timeout=22) as r:
         body=r.read(limit+1)
@@ -24,7 +24,7 @@ def download(url,limit):
 def search(phrase):
     qs=urlencode(dict(query=phrase,per_page=30))
     req=Request('https://api.pexels.com/videos/search?'+qs,
-                headers={'Authorization':os.environ['PEXELS_API_KEY'].strip()})
+                headers={'User-Agent':'FactverseTelugu/1.0 (https://github.com/mastanytofficial-byte/telugu-shorts)','Authorization':os.environ['PEXELS_API_KEY'].strip()})
     with urlopen(req,timeout=18) as r:
         return json.load(r)['videos']
 
@@ -42,7 +42,8 @@ def tile(item):
     try:
         raw=download(item['image'].split('?')[0]+'?auto=compress&fit=crop&w=360&h=320',2_000_000)
         return ImageOps.fit(Image.open(io.BytesIO(raw)).convert('RGB'),(248,208))
-    except (ValueError,KeyError,OSError):
+    except (ValueError,KeyError,OSError) as e:
+        print('Skipped preview',urlparse(item.get('image','')).hostname,getattr(e,'code',type(e).__name__))
         return None
 
 
@@ -53,8 +54,11 @@ def assemble(topic,shots,used,omit):
     for query in queries[:6]:
         try:
             results=search(query)
-        except (OSError,KeyError,ValueError):
+        except (OSError,KeyError,ValueError) as e:
+            print('Stock search unavailable',getattr(e,'code',type(e).__name__))
+            if getattr(e,'code',None) in (401,403,429):raise RuntimeError('Media service unavailable') from None
             continue
+        if results and not pool:print('Video host',urlparse(results[0]['video_files'][0]['link']).hostname,flush=True)
         picked=0
         for item in results:
             if item['id'] in seen or item.get('duration',0)<5:
@@ -65,6 +69,7 @@ def assemble(topic,shots,used,omit):
             seen.add(item['id'])
             picked+=1
             if picked>=(11 if query==topic.subject else 5):break
+    print("CANDIDATES",len(pool),flush=True)
     # Preserve coverage of each subject when there are many visual queries.
     with ThreadPoolExecutor(5) as workers:
         pairs=list(zip(pool,workers.map(tile,pool)))

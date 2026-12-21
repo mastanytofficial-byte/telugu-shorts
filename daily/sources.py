@@ -120,7 +120,7 @@ def extract(doc):
            not re.search(r'ignore.*instructions?|system prompt|click here|error [0-9]|access denied|citation needed',s,re.I)]
     if len(clean)<3:
         raise ValueError('Insufficient evidence')
-    return clean[:115]
+    return clean[:240]
 
 
 def read(topic):
@@ -140,13 +140,16 @@ def digest(text):
 
 def sweep():
     def one(cat):
-        for t in list(topics(cat))[:4]:
+        from editions import EDITIONS,bind
+        for t in topics(cat):
+            if t.name not in EDITIONS:continue
             try:
                 sentences=read(t)
+                binding=bind(t,sentences)
                 print('SOURCE',cat,t.name,len(sentences),sentences[0][:72],flush=True)
                 return True
             except Exception as e:
-                print('Unavailable',cat,t.name,type(e).__name__,getattr(e,'code',''),flush=True)
+                print('Unavailable',cat,t.name,type(e).__name__,getattr(e,'code',''),str(e)[:95] if isinstance(e,ValueError) else '',flush=True)
         return False
     with ThreadPoolExecutor(4) as pool:
         results=list(pool.map(one,CATEGORIES))
