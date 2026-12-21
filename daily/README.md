@@ -7,7 +7,7 @@ This branch is for review. The Node entry point accepts only previews. It never 
 Use the MP4 on its own. The Telugu text is already visible. Each sample directory also contains the cover, a verbatim SRT and a review report. The report identifies the source URL, sentence digests, shot timing, stock credits, models, clip scores, mix levels and file hashes. The video is a 720 × 1280 H.264 short with AAC audio. GitHub Actions retains preview artifacts for five days. Readers of the public repository may have access to them.
 
 - `npm start -- --preview next` reads the current rotation and generates a new story from live evidence, trying other topics if checks fail.
-- `npm start -- --preview animal --fresh` exercises the same writer and separate reviewer on an unused subject in that category. This mode excludes the named regression examples.
+- `npm start -- --preview animal --fresh` builds a new story on an unused subject in that category. This mode excludes the named regression examples.
 - `npm start -- --preview ocean food animal human_body` uses fixed Telugu regression scripts tied to live sources. These let an editor compare the same pronunciation, clips and timings across revisions. None is a fallback for failed writing. The illustrated inserts depend on a matching script.
 - `factverse/` also contains separately designed comparison animations, including the Jupiter width example. Those use their own art, measurements and reviewed readings.
 
@@ -34,5 +34,7 @@ node --test daily/release.test.js
 .venv/bin/python -m unittest discover -s daily -v
 .venv/bin/python daily/sources.py
 ```
+
+Some animal and ocean profiles expose typed measurements. For those the renderer parses the source fields, validates units, computes the comparison and builds Telugu speech and graphics from the same values. This path uses reviewed sentence patterns. Any changed label, inconsistent range or repeated record stops the candidate. Other subjects use the writer and reviewer.
 
 For real samples the preview job supplies PEXELS_API_KEY and GOOGLE_TTS_API_KEY. Fresh scripts also use GROQ_API_KEY. Supply them through the environment only. Never put credentials in a sample or report. A provider outage, quota exhaustion or an inadequate source may prevent a preview. Inspect the first rejection in the run log and the individual output folders before repeating a job.

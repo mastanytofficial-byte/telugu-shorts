@@ -4,7 +4,7 @@ from functools import lru_cache
 import json, itertools, subprocess, wave
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageOps
-from design import W,H,font,word,paste,imprint,ICE,GOLD,WHITE,ease
+from design import W,H,font,word,paste,imprint,ICE,GOLD,WHITE,ease,put,box,INK
 from speech import voice,RATE,write
 from render import validate,timestamp,FPS,SAMPLES
 from stories import Cue
@@ -247,6 +247,12 @@ def encode(folder,topic,shots,paths,spans,v):
             for i,((cue,a,b),path) in enumerate(zip(spans,paths,strict=True)):
                 for j,im in enumerate(stream_clip(path,b-a)):
                     if illustrated:diagram(im,topic.name,i,j/(b-a))
+                    if 'insert' in shots[i]:
+                        value,unit=shots[i]['insert']
+                        y=round(651+12*(1-ease(j/8)))
+                        box(ImageDraw.Draw(im),337,y,425,153,42,INK)
+                        put(im,337,y-23,value,57,ICE,True,390)
+                        put(im,337,y+39,unit,37,WHITE,False,390)
                     out=overlay(im,cue,i,j/(b-a))
                     if i==0 and j==(b-a)//2:
                         out.save(folder/'cover.jpg',quality=93)

@@ -1,5 +1,6 @@
 """Choose a topic first, then fetch a real article. Never let a model pick a URL."""
 from dataclasses import dataclass
+from measurements import PROFILES,LABELS,fields
 import hashlib
 import json
 from html.parser import HTMLParser
@@ -63,6 +64,8 @@ MORE = {
 
 def topics(category):
     yield Topic(category,*PAGES[category])
+    for item in PROFILES.get(category,()):
+        yield Topic(category,*item[:3])
     for item in ADDITIONAL.get(category,()):
         yield Topic(category,*item)
     for title in filter(None,MORE.get(category,'').split('|')):
@@ -86,7 +89,7 @@ def queue(state, category, seed):
     offset=seed%len(fresh)
     rotated=fresh[offset:]+fresh[:offset]
     # Start with primary references, rotating within each group.
-    return sorted(rotated,key=lambda t: 'wikipedia.org' in t.url)
+    return sorted(rotated,key=lambda t: (t.url not in LABELS,'wikipedia.org' in t.url))
 
 
 def evidence(lines):
@@ -145,7 +148,8 @@ def read(topic):
         dest=urlparse(r.url)
         if dest.scheme!='https' or dest.hostname!=urlparse(topic.url).hostname:
             raise ValueError('Source moved to another site')
-        return extract(r.read(2_400_000).decode('utf-8','replace'))
+        doc=r.read(2_400_000).decode('utf-8','replace')
+        return fields(topic.url,doc) if topic.url in LABELS else extract(doc)
 
 
 def digest(text):

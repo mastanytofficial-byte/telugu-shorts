@@ -8,7 +8,7 @@ TERMS={
     'Zebra':('జీబ్రా|జీబ్ర|జీబ్ర','జీబ్రా','Stripes are చారలు.'),
     'Butterfly':('సీతాకోక','సీతాకోకచిలుక',''),
     'Sea otter':('నీటి కుక్క|ఆటర్','సీ ఆటర్',''),
-    'Tides':('ఆటుపోట|ఆటు పోట|సముద్ర','సముద్రపు ఆటుపోట్లు',''),
+    'Tides':('ఆటుపోట|ఆటు పోట|అలల పోటు|సముద్ర మట్టం','సముద్రపు ఆటుపోట్లు',''),
     'Sea salt':('ఉప్ప|సముద్ర','ఉప్పు',''),
     'Honey bee communication':('తేనెటీగ','తేనెటీగ',''),
     'How eyes see':('కంట|కంటి|కన్ను|కళ్|కల్','కన్ను','Retina is రెటీనా.'),
@@ -50,6 +50,8 @@ def natural(topic,shots):
     if (topic.name=='Living corals' and re.search('పాలక|లైమ్|నికెల్|మృతుల',text)) or (
         topic.category=='animal' and re.search(r'(?<![ఀ-౿])వాలు[ .,?!]',text)):
         raise ValueError('Incorrect Telugu term for this subject. Use simple everyday words')
+    if re.search('బలాలు మార్చు|మారుతాయి నిరంతరం|అధిక జలస్థాయి',text):
+        raise ValueError('Unnatural literal translation. Use గురుత్వాకర్షణ and నీటి మట్టం when relevant')
     if any(len(s.split())<3 for s in lines[1:]):
         raise ValueError('Complete each thought after the question in at least three words')
     if re.search('ఎందుకు|ఎలా',lines[0]) and not any(

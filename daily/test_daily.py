@@ -18,6 +18,7 @@ import sources
 import vision
 import language
 import providers
+import measurements
 
 
 def rows(category):
@@ -113,6 +114,28 @@ class Stories(unittest.TestCase):
         for topic,detail in ((animal,'street perspective'),(coral,'skeleton')):
             script=language.anchor(topic,[{'visual':detail}])
             self.assertTrue(script[0]['visual'].startswith(topic.subject.lower()))
+
+    def test_derived_values_follow_the_page_and_reject_drift(self):
+        animal=next(t for t in sources.topics('animal') if t.url.startswith(measurements.ZOO))
+        data=measurements.fields(animal.url,'<p>Gestation: 20 to 22 months</p><b>Weight at birth:</b> 110 to 264 pounds (50 to 120 kilograms)')
+        story=measurements.compose(animal,data)
+        shots=measurements.verify(animal,data,story,{})
+        self.assertIn('నూట ఇరవై',shots[-1]['line'])
+        self.assertEqual(shots[5]['insert'][0],'50–120')
+        with self.assertRaises(ValueError):
+            measurements.verify(animal,data,story,{'sourceDigests':[story['references'][0]['digest']]})
+        shots[5]['insert'][0]='50–150'
+        with self.assertRaises(ValueError):measurements.verify(animal,data,story,{})
+        with self.assertRaises(ValueError):
+            measurements.compose(animal,[data[0],data[1].replace('120 kilograms','130 kilograms')])
+        ocean=next(t for t in sources.topics('ocean') if t.url.startswith(measurements.NOAA))
+        for feet,metres in ((60,18),(110,34),(32,10)):
+            records=measurements.fields(ocean.url,f'<h3>Weight</h3>Up to about 40 tons<h3>Length</h3>Up to {feet} feet')
+            shots=measurements.compose(ocean,records)['shots']
+            self.assertEqual(shots[4]['insert'][0],f'≈ {metres} m')
+            self.assertIn(measurements.number(metres),shots[4]['line'])
+        with self.assertRaises(ValueError):
+            measurements.fields(ocean.url,'Length Unknown. Weight up to 6 tons')
 
     def test_reference_window_preserves_connected_sentences(self):
         sentences=['The genus was first described in 1911.']*8+['The small animal floats because it stores air.']*7

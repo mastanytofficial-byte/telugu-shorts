@@ -9,7 +9,7 @@ FILLER=r'మీకు తెలుసా|మీకు తెలుసు|ఎప�
 NUMBER=r'ఒకటి|రెండు|మూడు|నాలుగు|ఐదు|ఆరు|ఏడు|ఎనిమిది|తొమ్మిది|పది|పదకొండు|పన్నెండు|పదమూడు|పద్నాలుగు|పదిహేను|ఇరవై|ముప్పై|నలభై|యాభై|వంద|వెయ్యి|వేల|లక్ష|కోటి|మొదటి|రెండో|మూడో'
 
 
-def spoken(line):
+def spoken(line,*,measured=False):
     if not isinstance(line,str):
         raise ValueError('Each line must be text')
     text=' '.join(unicodedata.normalize('NFC',line).split())
@@ -24,7 +24,7 @@ def spoken(line):
     clean=re.sub('[\u200c\u200d]','',text)
     if (not re.fullmatch(r'[ఀ-౿\u200c\u200d ,]+[.?!]',text)
         or re.search('[౦-౯]',text) or re.search(FILLER,clean) or not re.search('[అ-హ]',text)
-        or re.search(r'(?:^|\s)(?:'+NUMBER+r')(?=[ ,.!?]|$)',text)):
+        or (not measured and re.search(r'(?:^|\s)(?:'+NUMBER+r')(?=[ ,.!?]|$)',text))):
         raise ValueError('Rewrite only this sentence in plain spoken Telugu. No lists, numerals, names in Latin script, filler or special signs.')
     if not 2<=len(text.split())<=10 or len(text)>76:
         raise ValueError('Split long speech into short complete sentences')

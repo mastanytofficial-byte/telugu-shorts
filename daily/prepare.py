@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'factverse'))
+import measurements as measured
 from editions import EDITIONS,bind
 from editor import compose,validate
 from footage import assemble,render_with_replacements
@@ -24,7 +25,10 @@ def candidate(topic,state,history,tmp,output,*,example=False):
     past=set(state.get('sourceDigests',[]))
     fragments=[s for s in lines if digest(s) not in past]
     if len(fragments)<2:raise ValueError('Used this evidence before')
-    if example:
+    if topic.url in measured.LABELS:
+        selected=lines
+        info=measured.compose(topic,lines)
+    elif example:
         if output==ROOT/'work'/'verified':raise ValueError('Examples are for preview only')
         selected=fragments
         info=bind(topic,selected)
@@ -34,7 +38,8 @@ def candidate(topic,state,history,tmp,output,*,example=False):
     shots=info['shots']
     print('DIALOGUE',' '.join(s['line'] for s in shots),flush=True)
     for s in shots: layout(s['line'])
-    if info['writer']==info['reviewer'] or validate(info,selected,state)!=shots:
+    verified=measured.verify(topic,lines,info,state) if topic.url in measured.LABELS else validate(info,selected,state)
+    if info['writer']==info['reviewer'] or verified!=shots:
         raise ValueError('Missing review or changed script')
     items,tiles=assemble(topic,shots,history,())
     tracks=narrate(topic.category,shots)
