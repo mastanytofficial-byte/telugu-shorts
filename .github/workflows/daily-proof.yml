@@ -20,9 +20,12 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python3 daily/readiness.py
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-numpy python3-pil
+          PYTHONPATH=factverse /usr/bin/python3 -u daily/readiness.py
       - uses: actions/upload-artifact@v4
         with:
-          path: takes/*.wav
+          path: takes/
           name: voice-audition
           retention-days: 1
