@@ -63,10 +63,17 @@ def write(path, x):
 
 
 def delivery(story, cue):
-    artist = {'price':'Leda', 'venus':'Fenrir'}.get(story.slug,'Sadachbia')
-    if story.slug=='width-saturn':
-        artist='Fenrir'
-    pace = {'Leda':1.11, 'Fenrir':1.08, 'Sadachbia':1.06}[artist]
+    if story.slug.startswith('width-'):
+        name=story.slug.split('-')[1].title()
+        artist={'Saturn':'Sadachbia','Neptune':'Leda'}.get(name,'Puck')
+        pace={'guess':{'Jupiter':1.075,'Saturn':1.105}.get(name,1.085),
+              'measure':1.08,'earth':1.075,'first':1.01,'middle':1.02,'last':1.035,
+              'eighth':1.02,'pause':1.06,'result':1.055 if name=='Neptune' else 1.08,
+              'detail':1.065 if name=='Neptune' else 1.07,
+              'payoff':{'Neptune':1.045,'Uranus':1.035}.get(name,1.04)}
+        return artist,pace[cue.shot]
+    artist = {'price':'Leda', 'venus':'Fenrir'}[story.slug]
+    pace = {'Leda':1.11, 'Fenrir':1.08}[artist]
     if cue.shot in ('result','difference','reveal','same','row'):
         pace -= .065
     if cue.shot=='subscribe':

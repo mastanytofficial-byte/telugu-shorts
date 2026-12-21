@@ -9,6 +9,7 @@ from art import frame, W, H
 from speech import RATE, write, delivery, key
 from materials import CREDIT
 from audio import score
+from counting import GROUPS, schedule
 
 FPS = 25
 SAMPLES = RATE // FPS
@@ -26,8 +27,17 @@ def timeline(story, tracks):
         gain = min(2, .12/np.sqrt(np.mean(track**2)), .84/np.max(np.abs(track)))
         voice = track*gain
         gap = .28 if cue.shot=='subscribe' else (.18 if cue.speech.endswith('?') else .085)
-        if cue.shot in ('row','gap','scan'):
+        if cue.shot in ('gap','scan','pause'):
             gap=.27
+        if story.slug.startswith('width-'):
+            if cue.shot in GROUPS:
+                gap=.24 if cue.shot in ('last','eighth') else .19
+            elif cue.shot=='payoff':
+                gap=.53
+            elif cue.shot in ('detail','result'):
+                gap=.235
+            elif cue.shot=='earth':
+                gap=.21
         lead = int(.048*RATE) if i==0 else 0
         frames = int(np.ceil((lead+len(track)+gap*RATE)/SAMPLES))
         if i==0 and frames>FPS*2:
@@ -40,19 +50,32 @@ def timeline(story, tracks):
     if not 12 <= start/FPS <= 35:
         raise ValueError('Review total running time')
     v = np.concatenate(chunks)
-    bed = score(story,spans,FPS,v)
+    hits = schedule(story,tracks,spans,FPS)
+    bed = score(story,spans,FPS,v,hits)
     if not .045*np.linalg.norm(v)<np.linalg.norm(bed) < .2*np.linalg.norm(v):
         raise ValueError('Music is masking speech')
     mix = v+bed
     mix *= min(1.,.92/np.max(abs(mix)))
     if np.max(abs(mix))>.98:
         raise ValueError('Mix is clipping')
-    return spans,mix
+    return spans,mix,hits
 
 
 def timestamp(t):
     ms = round(t*1000)
     return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
+
+
+def subtitles(spans,hits):
+    rows=[]
+    for cue,a,b in spans:
+        if cue.shot not in GROUPS:
+            rows.append((a,b,cue.speech))
+            continue
+        starts=[a+at for n,at in hits[cue.shot]]
+        rows.extend(zip(starts,starts[1:]+[b],cue.speech.split(),strict=True))
+    return ''.join(f'{i}\n{timestamp(a/FPS)} --> {timestamp(b/FPS)}\n{line}\n\n'
+                   for i,(a,b,line) in enumerate(rows,1))
 
 
 def inspect_picture(frames,spans):
@@ -105,7 +128,7 @@ def render(story,tracks,output,source):
         from discovery import build
         if build(story.slug.split('-')[1].title(),source['widths']) != story:
             raise ValueError('Planet artwork and narration disagree')
-    spans,mix = timeline(story,tracks)
+    spans,mix,hits = timeline(story,tracks)
     total = spans[-1][-1]
     output = Path(output)
     output.mkdir(parents=True,exist_ok=True)
@@ -125,20 +148,27 @@ def render(story,tracks,output,source):
             for cue,start,end in spans:
                 for j in range(start,end):
                     p = (j-start)/(end-start)
-                    shot = frame(story,cue,p,j/FPS,j/total,source.get('widths'))
-                    if j == int(start+.7*(end-start)) and cue.shot in ('choice','reveal','result'):
+                    shot = frame(story,cue,p,j/FPS,j/total,source.get('widths'),
+                                 hits.get(cue.shot,()),j-start)
+                    thumb=.34 if cue.shot=='result' else .7
+                    if j == int(start+thumb*(end-start)) and cue.shot in ('choice','reveal','result'):
                         shot.save(tmp/(story.slug+'.jpg'),quality=93)
                     enc.stdin.write(shot.tobytes())
             enc.stdin.close()
             if enc.wait()!=0:
                 raise RuntimeError('Encoder failed')
         metrics=validate(path,spans)
-        captions = ''.join(f'{i+1}\n{timestamp(start/FPS)} --> {timestamp(end/FPS)}\n{c.speech}\n\n'
-                           for i,(c,start,end) in enumerate(spans))
+        captions = subtitles(spans,hits)
         (tmp/(story.slug+'.srt')).write_text(captions)
-        review = dict(source,title=story.title,seconds=total/FPS,
+        count_events=[dict(number=n,frame=a+at,seconds=(a+at)/FPS,
+                           caption=(cue.caption if cue.shot=='result' else
+                                    ('1 భూమి' if n==1 else f'{n} భూములు')))
+                      for cue,a,b in spans for n,at in hits.get(cue.shot,())]
+        review = dict(source,title=story.title,seconds=total/FPS,count_events=count_events,
             measurements=metrics, map_credit=CREDIT if story.category=='earth_space' else None,shots=[
-            dict(shot=cue.shot,start=a/FPS,end=b/FPS,speech=cue.speech,caption=cue.caption,
+            dict(shot=cue.shot,start=a/FPS,end=b/FPS,speech=cue.speech,
+                 caption=cue.caption if cue.shot not in GROUPS else
+                         [e['caption'] for e in count_events if a<=e['frame']<b],
                  voice=delivery(story,cue)[0],take=key(story,cue))
             for cue,a,b in spans])
         (tmp/(story.slug+'.json')).write_text(json.dumps(review,ensure_ascii=False,indent=2))

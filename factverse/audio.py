@@ -1,10 +1,9 @@
 """Three original arrangements and picture-synchronous Foley."""
 import numpy as np
 from speech import RATE
-from cosmos import row_times
 
 
-def score(story, spans, fps, voice):
+def score(story, spans, fps, voice, hits):
     n=len(voice)
     bed,fx=np.zeros(n),np.zeros(n)
     starts={c.shot:s/fps for c,s,_ in spans}
@@ -75,25 +74,39 @@ def score(story, spans, fps, voice):
         resolve(starts['reveal'],110)
         resolve(starts['difference'],220)
     else:
-        # Pulsing fifths under a camera pullback. Each tiny Earth sounds once.
-        for i,t in enumerate(np.arange(0,n/RATE,.295)):
-            hz=(98,110,73.42,82.41)[i//8%4]
-            if i%4==0:
-                note(t,67,.043,.108,.009,bend=2.)
-                note(t,hz,.027,.54,.05)
-            if i%8 in (1,3,4,7):
-                note(t,hz*(2,3,4,6)[i%4],.019,.21,.012)
+        # An opening impact, bowed fifths and a rising sequence locked to the spoken count.
+        note(0,62,.052,.54,.008,bus=fx,bend=5.)
+        note(.01,124,.025,.24,.012,fx)
+        for i,t in enumerate(np.arange(0,n/RATE,.378)):
+            root=(98,73.416,87.307,65.406)[i//8%4]
             if i%8==0:
-                note(t,hz*1.5,.028,.83,.18)
-        rustle(starts['pullback']-.39,1.05,.043,True)
-        note(starts['measure'],110,.041,.33,.006,fx,.2,2.)
-        name=story.slug.split('-')[1].title()
-        nworlds=int(next(w for c,_,_ in spans if c.shot=='result' for w in c.caption.split() if w.isdigit()))
-        for i,p in enumerate(row_times(nworlds,name)):
-            hit=starts['row']+p*(starts['result']-starts['row'])
-            note(hit,350*2**(i/12),.038,.073,.003,fx,.23,1.1)
-        resolve(starts['result'],196)
-    for s in ('same','difference','result'):
+                for k in (1.5,2.,3.,4.):
+                    note(t,root*k,.014,1.27,.46,colour=.075)
+                    note(t,root*k+.7,.011,1.2,.54,colour=.075)
+            if i%4==0:
+                note(t,root,.034,.335,colour=.29)
+            if t<starts['first'] and i%4 in (1,2,3):
+                note(t,root*(3,6,4,4.5)[i%4],.016,.27,.017,colour=.12)
+            if starts['first']<=t<starts['pause'] and i%2==0:
+                note(t,76,.021,.073,bend=1.9)
+        rustle(starts['measure']-.54,.92,.029,True)
+        rustle(starts['earth']-.22,.54,.023,True)
+        notes=[293.66,329.63,392,440,493.88,587.33,659.26,783.99,880,987.77,1174.66]
+        for cue,first,last in spans:
+            for k,offset in hits.get(cue.shot,()):
+                hit=(first+offset)/fps
+                hz=notes[k-1]
+                note(hit,hz,.028,.133,.003,fx,.13,.26)
+                note(hit,hz/2,.023,.135,.008,fx,.13,.12)
+                note(hit,80,.035,.046,.003,fx,.2,1.4)
+        pause=starts['pause']
+        bed[round((pause-.12)*RATE):round((starts['result']-.23)*RATE)]*=.08
+        resolve(starts['result']+.04,146.83)
+        rustle(starts['payoff']-.48,.64,.026,True)
+        resolve(starts['payoff']+.18,196)
+        for ratio in (1,1.5,2,3,4):
+            note(n/RATE-1.06,98*ratio,.022,.52,.062,bed,.11)
+    for s in ('same','difference'):
         if s in starts:
             t=starts[s]
             rustle(t-.43,.47,.021,True)

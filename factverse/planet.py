@@ -31,7 +31,11 @@ def texture(name):
         rgb=(base-145)*1.25+[181,143,101]
     else:
         base=read(name.lower())
-        rgb=(base-115)*1.16+127
+        if name=='Jupiter':
+            # Copper and ochre bands retain texture through bright limb passes.
+            rgb=(base-146)*[1.18,1.35,1.45]+[152,125,108]
+        else:
+            rgb=(base-115)*1.13+115
     result=np.ascontiguousarray(rgb.clip(0,255),dtype=np.uint8)
     if result.shape!=(1024,2048,3):
         raise ValueError('Globe requires RGB')

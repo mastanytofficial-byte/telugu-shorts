@@ -79,26 +79,46 @@ def validate(story, approved):
 CUTS = {
     'price': 'choice offer scan same anchor tag compare name ask subscribe',
     'venus': 'planet puzzle reveal orbit year turn spin gap difference subscribe',
-    'width': 'guess pullback measure earth row result scale subscribe',
+    'width-jupiter': 'guess measure earth first middle last pause result payoff',
+    'width-saturn': 'guess measure earth first middle eighth pause result detail payoff',
+    'width-neptune': 'guess measure earth first pause result detail payoff',
+    'width-uranus': 'guess measure earth first pause result detail payoff',
 }
 REVEALS = {
     'price': ('name',r'యాంకరింగ్'),
     'venus': ('difference',r'పద్దెనిమిది|(?<![0-9])18(?![0-9])'),
-    'width': ('result',r'నాలుగు|తొమ్మిది|పదకొండు|(?<![0-9])(?:4|9|11)(?![0-9])'),
+    'width-jupiter': ('result',r'పదకొండు|(?<![0-9])11(?![0-9])'),
+    'width-saturn': ('result',r'తొమ్మిది|(?<![0-9])9(?![0-9])'),
+    'width-uranus': ('result',r'నాలుగు|(?<![0-9])4(?![0-9])'),
+    'width-neptune': ('result',r'నాలుగో|(?<![0-9])4(?![0-9])'),
 }
 
 
 def validate_copy(story):
-    if not 4 <= len(story.cues) <= 16 or story.cues[-1].shot != 'subscribe':
+    comparison=story.slug.startswith('width-')
+    if not 4 <= len(story.cues) <= 16:
         raise ValueError('Missing closing shot or invalid scene count')
     if (len(story.cues[0].speech.split()) > 5 or story.cues[0].speech.startswith(('మీకు తెలుసా', 'హలో'))
             or not story.cues[0].speech.endswith(('!', '?'))):
         raise ValueError('Replace generic opening')
-    if any('సబ్' in c.speech for c in story.cues[:-1]) or 'సబ్‌స్క్రైబ్' not in story.cues[-1].speech:
+    if comparison:
+        from counting import WORDS, GROUPS, COUNT
+        n=COUNT[story.slug.split('-')[1].title()]
+        if (not story.cues[0].speech.startswith(WORDS[n-2]+' భూములు') or
+            not story.cues[0].caption.startswith(str(n-1)+' ') or
+            not story.cues[-1].speech.endswith('కిలోమీటర్లు!') or
+            not story.cues[-1].speech.startswith('దాదాపు ') or any('సబ్' in c.speech for c in story.cues)):
+            raise ValueError('Use a measurable challenge and end on a new finding')
+        for cue in story.cues:
+            if cue.shot in GROUPS:
+                words=re.findall(r'[ఀ-౿]+',cue.speech)
+                if words!=[WORDS[k-1] for k in GROUPS[cue.shot]]:
+                    raise ValueError('Narration skips or repeats a number')
+    elif any('సబ్' in c.speech for c in story.cues[:-1]) or 'సబ్‌స్క్రైబ్' not in story.cues[-1].speech:
         raise ValueError('One short call to action at the end')
     if len({c.caption.strip() for c in story.cues}) != len(story.cues):
         raise ValueError('Repeated screen copy')
-    family = 'width' if story.slug.startswith('width-') else story.slug
+    family = story.slug
     cuts = [cue.shot for cue in story.cues]
     if family not in CUTS or cuts!=CUTS[family].split():
         raise ValueError('The shot sequence does not match the explanation')
@@ -109,7 +129,7 @@ def validate_copy(story):
         raise ValueError('Check when the answer is spoken and shown')
     shots = set()
     for cue in story.cues:
-        if cue.shot in shots or not 2 <= len(cue.speech.split()) <= 11:
+        if cue.shot in shots or not (1 if cue.shot=='eighth' else 2) <= len(cue.speech.split()) <= 11:
             raise ValueError('Duplicate shot or overloaded sentence')
         shots.add(cue.shot)
         if not re.fullmatch(r'[\u0c00-\u0c7f\u200c\u200d ,.?!]+', cue.speech):

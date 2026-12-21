@@ -12,11 +12,12 @@ from urllib.error import HTTPError
 import numpy as np
 
 from art import frame
-from cosmos import row_times
+from counting import GROUPS, schedule, visible, MIN_STEP, MAX_STEP
+from comparison import geometry, pullback
 from discovery import discover, build, GIANTS
 from evidence import check, report
 import preview
-from render import timeline, inspect_picture, render, RATE, FPS
+from render import timeline, inspect_picture, render, RATE, FPS, subtitles, timestamp
 from speech import voice, tracks, TAKES
 from stories import PRICE, VENUS, STORIES, validate, validate_copy, choose
 
@@ -119,8 +120,10 @@ class PreviewTests(unittest.TestCase):
 
     def test_generated_measurements_follow_source(self):
         _,s=discover({},fetch=lambda _:HTML)
-        self.assertIn('11',s.cues[5].caption)
-        self.assertIn('పదకొండు',s.cues[5].speech)
+        result=next(c for c in s.cues if c.shot=='result')
+        self.assertIn('11',result.caption)
+        self.assertIn('పదకొండు',result.speech)
+        self.assertIn('2,700',s.cues[-1].caption)
         self.assertIsNone(discover({},[s.slug],fetch=lambda _:HTML)[1])
         for bad in (HTML.replace('142,984','21'),HTML.replace('12,756','999'),
                     HTML.replace('kilometers','miles'),HTML+HTML.replace('142,984','142,777')):
@@ -139,34 +142,108 @@ class PreviewTests(unittest.TestCase):
 class RenderTests(unittest.TestCase):
     def test_all_six_timelines_and_caption_bounds(self):
         for story in ALL:
-            spans,mix=timeline(story,list(tracks(story)))
+            spans,mix,hits=timeline(story,list(tracks(story)))
             for cue,a,b in spans:
                 for p in (0,.6,.99):
-                    self.assertEqual(frame(story,cue,p,(a+p*(b-a))/FPS,p,VALUES).size,(720,1280))
+                    self.assertEqual(frame(story,cue,p,(a+p*(b-a))/FPS,p,VALUES,
+                                           hits.get(cue.shot,()),round(p*(b-a))).size,(720,1280))
             last,start,end=spans[-1]
             self.assertLessEqual(spans[0][-1],2*FPS)
             self.assertEqual(len(mix)*FPS,end*RATE)
-            self.assertEqual(last.shot,'subscribe')
+            self.assertEqual(last.shot,'payoff' if hits else 'subscribe')
             self.assertGreater(end-start,FPS*2)
             self.assertLess(np.max(abs(mix)),1)
 
     def test_count_sync_and_proportions(self):
         for name in GIANTS:
             cut=build(name,VALUES)
+            ratio=VALUES[name]/VALUES['Earth']
+            spans,_,hits=timeline(cut,list(tracks(cut)))
+            all_hits=[]
+            for cue,a,b in spans:
+                for number,at in hits.get(cue.shot,()):
+                    self.assertEqual(visible(hits[cue.shot],at-1)[0],number-1)
+                    self.assertEqual(visible(hits[cue.shot],at)[0],number)
+                    all_hits.append(a+at)
+                    # Allow the new Earth to settle, then verify the actual draw calls.
+                    with patch('comparison.globe') as draw:
+                        frame(cut,cue,(at+6)/(b-a),(a+at+6)/FPS,.8,VALUES,hits[cue.shot],at+6)
+                        world,*earths=[c.args for c in draw.call_args_list]
+                        self.assertEqual(world[1],name)
+                        self.assertEqual(len(earths),number)
+                        for e in earths:
+                            self.assertEqual(e[1],'earth')
+                            self.assertAlmostEqual(world[4]/e[4],ratio)
+                            self.assertGreaterEqual(e[2]-e[4],0)
+                            self.assertLessEqual(e[2]+e[4],670)
+            self.assertEqual(len(all_hits),round(ratio))
+            steps=np.diff(all_hits)/FPS
+            self.assertTrue((steps>=MIN_STEP).all())
+            self.assertTrue((steps[:-1]<=MAX_STEP).all())
+            self.assertGreater(steps[-1],1.5)
+
+    def test_challenge_and_non_repeating_ending(self):
+        s=ALL[2]
+        for bad in (edit(s,0,speech='మన భూమి ఇంత చిన్నదా?'),
+                    edit(s,3,speech='ఒకటి, మూడు, నాలుగు...'),
+                    edit(s,4,speech='నాలుగు, ఐదు, ఐదు, ఏడు...'),
+                    edit(s,-1,speech='అదీ ఒక్క వరుసలోనే!')):
+            with self.assertRaises(ValueError):
+                validate_copy(bad)
+        for name in GIANTS:
+            story=build(name,VALUES)
             n=round(VALUES[name]/VALUES['Earth'])
-            onsets=row_times(n,name)
-            self.assertEqual(len(onsets),n)
-            self.assertTrue(.8<onsets[-1]<.93)
-            self.assertTrue(all(a<b for a,b in zip(onsets,onsets[1:])))
-            for shot in ('guess','pullback','row','result','scale'):
-                cue=next(c for c in cut.cues if c.shot==shot)
-                with patch('cosmos.globe') as draw:
-                    frame(cut,cue,.99,1,.8,VALUES)
-                    world,*earths=[c.args for c in draw.call_args_list]
-                    self.assertEqual(world[1],name)
-                    self.assertEqual(len(earths),1 if shot in ('guess','pullback') else n)
-                    for e in earths:
-                        self.assertAlmostEqual(world[4]/e[4],VALUES[name]/VALUES['Earth'])
+            remainder=VALUES[name]-n*VALUES['Earth']
+            self.assertIn(f'{n-1} భూములు',story.cues[0].caption)
+            self.assertIn(f'{remainder:+,} km',story.finding)
+            self.assertIn(f'{round(abs(remainder)/100)*100:,}',story.cues[-1].caption)
+            self.assertNotIn('సబ్',story.cues[-1].speech)
+
+    def test_crowded_or_missing_numbers_stop_the_render(self):
+        s=ALL[2]
+        parts=list(tracks(s))
+        spans,_,_=timeline(s,parts)
+        i=next(i for i,c in enumerate(s.cues) if c.shot=='first')
+        for offsets in ((0,.85),(0,.35,.7),(0,.75,1.3,1.9)):
+            clips=parts.copy()
+            clips[i]=np.zeros_like(parts[i])
+            for sec in offsets:
+                clips[i][round(RATE*sec):round(RATE*(sec+.14))]=.2
+            with self.assertRaises(ValueError):
+                schedule(s,clips,spans,FPS)
+
+    def test_closeup_tracks_both_endpoints_through_last_frame(self):
+        for name in GIANTS:
+            ratio=VALUES[name]/VALUES['Earth']
+            n=round(ratio)
+            for progress in np.linspace(0,1,51):
+                x,y,r=geometry(ratio,n,'payoff',progress)
+                earth_edge=x+2*r*n/ratio
+                planet_edge=x+2*r
+                self.assertAlmostEqual((planet_edge+earth_edge)/2,342)
+                self.assertTrue(165<abs(planet_edge-earth_edge)<254)
+                self.assertEqual(planet_edge<earth_edge,name=='Neptune')
+
+    def test_size_reference_stays_clear_of_planet_and_text(self):
+        for name in GIANTS:
+            ratio=VALUES[name]/VALUES['Earth']
+            for u in np.linspace(0,1,101):
+                x,y,r,ex,ey=pullback(name,ratio,u)
+                self.assertGreater(np.hypot(x-ex,y-ey)-r-r/ratio,10)
+                self.assertLess(ey+r/ratio,900)
+
+    def test_subtitles_follow_each_spoken_number(self):
+        for s in ALL:
+            spans,_,hits=timeline(s,list(tracks(s)))
+            rows=subtitles(spans,hits).strip().split('\n\n')
+            lines=[row.splitlines() for row in rows]
+            self.assertEqual(' '.join(line for _,_,line in lines),
+                             ' '.join(c.speech for c,a,b in spans))
+            for cue,a,b in spans:
+                if cue.shot in GROUPS:
+                    for (n,f),word in zip(hits[cue.shot],cue.speech.split(),strict=True):
+                        self.assertIn((timestamp((a+f)/FPS),word),
+                                      [(time.split()[0],line) for _,time,line in lines])
 
     def test_no_wrong_or_missing_voice(self):
         with self.assertRaises(ValueError):

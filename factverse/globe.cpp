@@ -25,7 +25,8 @@ extern "C" void shade(Pixel* out, const Pixel* map, int w, int h, float cx, floa
             // Fine aureole softens the terminator at the lit limb.
             float bright=std::max(0.f,x*sx-y*.225f);
             if(q>=1.f){
-                float halo=expf(-13.f*(q-1.f))*.32f+expf(-90.f*(q-1.f))*.55f;
+                const float altitude=(q-1.f)*std::max(1.f,r/730.f);
+                float halo=expf(-13.f*altitude)*.32f+expf(-90.f*altitude)*.55f;
                 for(int k=0;k<3;k++) dst[k]=rim[kind][k];
                 dst[3]=byte(255.f*halo*(.14f+bright));
                 continue;
@@ -47,6 +48,7 @@ extern "C" void shade(Pixel* out, const Pixel* map, int w, int h, float cx, floa
                 float s=tex[off+6144]*(1-h1)+tex[next+6144]*h1;
                 float albedo=p+h2*(s-p);
                 float val=albedo*lum + (haze+glint)*rim[kind][k] + (k==2?10.f:4.f);
+                if(kind>=2 && val>184.f) val=184.f+68.f*(1.f-expf((184.f-val)/68.f));
                 dst[k]=byte(val);
             }
             dst[3]=byte(255.f*std::min(1.f,.5f+(1-q)*r*.5f));

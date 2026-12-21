@@ -63,10 +63,11 @@ def verify(mode, done):
         if evidence['status'] != 'live-match':
             raise ValueError('Cannot verify source for '+story.slug)
         print(story.slug, evidence['status'], story.source, flush=True)
-        spans,_ = timeline(story,list(tracks(story)))
+        spans,_,hits = timeline(story,list(tracks(story)))
         for cue,a,b in spans:
             for p in (0,.55,.99):
-                frame(story,cue,p,(a+p*(b-a))/FPS,.25,evidence.get('widths'))
+                frame(story,cue,p,(a+p*(b-a))/FPS,.25,evidence.get('widths'),
+                      hits.get(cue.shot,()),int(p*(b-a)))
         plan[story.slug] = evidence
     PLAN.write_text(json.dumps(dict(verified=time.time(),mode=mode,episodes=plan),indent=2))
 
