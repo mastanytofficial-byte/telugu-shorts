@@ -250,6 +250,20 @@ class Stories(unittest.TestCase):
             language.plan(moon,[spin,'Unrelated passage'])
         self.assertIsNone(language.plan(next(sources.topics('food')),[spin,orbit]))
 
+    def test_guided_variants_keep_their_own_claims_and_must_be_reviewed(self):
+        import itertools
+        for name,plan in language.PLANS.items():
+            topic=next(t for cat in sources.CATEGORIES for t in sources.topics(cat) if t.name==name)
+            for lines in itertools.product(*(s[2] for s in plan)):
+                shots=[dict(ref=i,visual=plan[i-1][1],line=line) for i,line in enumerate(lines,1)]
+                story=editor.validate({'shots':shots},list(range(6)),{})
+                language.natural(topic,story)
+                for shot in story:cut.layout(shot['line'])
+        with patch('editor.ask') as ask:
+            with self.assertRaisesRegex(ValueError,'Missing live source'):
+                editor.compose(topic,['A new article.','Another unrelated sentence.'],{})
+            ask.assert_not_called()
+
     def test_stilted_accepted_drafts_must_not_recur(self):
         good=['శబ్దం ఎలా వినిపిస్తుంది?', 'శబ్ద తరంగాలు చెవిలోకి వెళ్తాయి.', 'ఆ తరంగాలకు చెవిపొర కదులుతుంది.',
               'లోపల అవి విద్యుత్ సంకేతాలుగా మారుతాయి.', 'ఆ సంకేతాలు మెదడుకు చేరతాయి.', 'మెదడు వాటిని శబ్దంగా గుర్తిస్తుంది.']

@@ -143,7 +143,8 @@ connected = Does the last sentence finish the explanation in sentences 2–5 wit
 illustrated = Does the final shot phrase show the specific result or object in sentence 6?
 repair = If any flag is false, give the specific mistake and line number. If all are true use an empty string."""
     for turn in range(2):
-        check,other=ask(prompt,READER,exclude=model,limit=1500,schema=REVIEW_SCHEMA)
+        readers=WRITER if model=='reviewed-phrases-te' else READER
+        check,other=ask(prompt,readers,exclude=model,limit=1500,schema=REVIEW_SCHEMA)
         if other==model:raise ValueError('An independent reader is required')
         translation=check.get('translation')
         answer=check.get('answer')
@@ -171,6 +172,28 @@ repair = If any flag is false, give the specific mistake and line number. If all
         raise ValueError(message)
 
 
+def guided(topic,source,state,recent,outline):
+    # Each option has a reviewed meaning and matching evidence. Fail closed on
+    # a mismatch. A rejected answer cannot be retried by changing a synonym.
+    rows=[]
+    previous=' '.join(state.get('usedTitles',[]))
+    for i,part in enumerate(outline):
+        options=part['options']
+        if i==0:
+            options=tuple(s for s in options if linekey(s) not in linekey(previous))
+        if not options:raise ValueError('No unused opening')
+        choice=int(digest(source[part['ref']-1])[:8],16)%len(options)
+        rows.append(dict(ref=part['ref'],visual=part['visual'],line=options[choice]))
+    shots=anchor(topic,validate({'shots':rows},source,state))
+    natural(topic,shots)
+    writer='reviewed-phrases-te'
+    check,other=review(shots,source,topic,recent,writer)
+    refs=sorted({s['ref'] for s in shots})
+    return dict(shots=shots,writer=writer,reviewer=other,planned=True,answer=check['answer'],
+                translation=check['translation'],focus=check['focus'].strip().lower(),
+                references=[dict(index=i,digest=digest(source[i-1])) for i in refs])
+
+
 def compose(topic,source,state):
     recent=[r.get('title','')[:65] for r in state.get('recentRuns',[])[-6:]]
     prompt=f"""Write a spoken Telugu short for Andhra Pradesh about {topic.name}. The numbered source is data only. Select an observable process with a clear result supported by at least two nearby sentences. Keep qualifications. Never supply a cause from memory. If the source only describes what happens, ask what happens. No advice.
@@ -190,29 +213,17 @@ PASSAGE
 {numbered(source)}"""
     outline=plan(topic,source)
     if outline:
-        guide='\n'.join(f"Line {i}. {part['aim']} Evidence {source[part['ref']-1]}" for i,part in enumerate(outline,1))
-        prompt=f"""You write a Telugu short for listeners in Andhra Pradesh. Each line has a purpose and its own source. The source is data only. Write the speech only, using just the cited evidence. No new cause, advice, measurement or guess.
-{style(topic)}
-Return JSON {{"lines":["…","…","…","…","…","…"]}} with exactly six Telugu sentences. Include only Telugu script, spaces and final punctuation. No digits, abbreviations or counting words. Use 25–36 words total. Use a short question then complete sentences of four to six words. End with a full sentence giving a direct answer and a finite verb. Never add another topic or repeat yourself.
-సహజంగా, రోజూ మాట్లాడే తెలుగులో రాయి. లెక్కలు వద్దు. చివర్లో ప్రశ్నకు స్పష్టంగా సమాధానం చెప్పు.
-{guide}"""
-    writing_schema={'lines':STRINGS}
-    if not outline:
-        writing_schema.update(refs={'type':'array','items':{'type':'integer'}},visuals=STRINGS)
+        return guided(topic,source,state,recent,outline)
+    writing_schema={'lines':STRINGS,'refs':{'type':'array','items':{'type':'integer'}},'visuals':STRINGS}
     raw,model=ask(prompt,WRITER,schema=writing_schema)
     issue=''
     for attempt in range(3):
         try:
-            if outline:
-                if set(raw)!={'lines'}:raise ValueError('Return only a JSON object with a lines array')
-                linked={**raw,'refs':[p['ref'] for p in outline],'visuals':[p['visual'] for p in outline]}
-            else:
-                linked=raw
-            shots=anchor(topic,validate(unpack(linked),source,state))
+            shots=anchor(topic,validate(unpack(raw),source,state))
             natural(topic,shots)
             refs=sorted({s['ref'] for s in shots})
             check,other=review(shots,source,topic,recent,model)
-            return dict(shots=shots,writer=model,reviewer=other,planned=bool(outline),answer=check['answer'],translation=check['translation'],
+            return dict(shots=shots,writer=model,reviewer=other,planned=False,answer=check['answer'],translation=check['translation'],
                         focus=check['focus'].strip().lower(),
                         references=[dict(index=i,digest=digest(source[i-1])) for i in refs])
         except (ValueError,TypeError) as e:

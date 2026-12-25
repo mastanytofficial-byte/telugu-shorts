@@ -29,21 +29,9 @@ TERMS={
     'Taj Mahal':('తాజ్','తాజ్‌మహల్',''),
 }
 
-# Editorial direction, not a script. Never insert an answer or change spoken
-# wording after the source and language review.
-BRIEFS={
-    'Moon rotation':('చంద్రుడి ఒకే వైపు ఎందుకు?', 'Distinguish spin and orbit. Tie their timing to the side toward us. Keep any qualifier. No lunar phases.'),
-    'Saturn rings':('శని వలయాలు దేనితో ఏర్పడ్డాయి?', 'Focus on what the rings consist of. Explain the range of sizes, then give the material in the final answer. Do not invent an origin.'),
-    'Hearing':('శబ్దం ఎలా వినిపిస్తుంది?', 'Follow the sound from the ear to the brain. End where the signal becomes recognizable sound.'),
-}
-
-
 def style(topic):
     root,label,gloss=TERMS.get(topic.name,('','',''))
     intro=f'నేరుగా {label} అనే మాట మొదటి ప్రశ్నలోనే వాడు. {gloss}' if label else 'మొదటి ప్రశ్నలోనే విషయం ఏమిటో చెప్పు.'
-    if topic.name in BRIEFS:
-        question,focus=BRIEFS[topic.name]
-        intro+=f' If supported by this passage, open with "{question}" and answer it on the last line. {focus}'
     return intro+"""
 రోజూ స్నేహితులతో మాట్లాడినట్టు రాయి. పూర్తికాని వాక్యాలు వద్దు. ఉన్నది ఉన్నట్టుగా చెప్పు. ఒకే ప్రశ్నకు మిగతా వాక్యాల్లో సమాధానం చెప్పాలి. విషయం మార్చకు.
 వాక్యాలన్నీ అది, అవి అంటూ మొదలుపెట్టకు. పేరు అవసరమైతే నేరుగా వాడు. ఒకే వాక్యంలో ఒకే మాటను మళ్లీ వాడకు. ప్రతి వాక్యానికి సరైన క్రియ ఉండాలి. ఉదాహరణకు 'ఇల్లంత పెద్దగా ఉంటాయి' అని రాయి. 'ఇల్లు పరిమాణం ఉంటాయి' అనకు.
@@ -124,32 +112,32 @@ def anchor(topic,shots):
     return result
 
 
-# Source anchors, search terms and the purpose of each sentence. The spoken
-# lines still come from the writer and require a different model's review.
+# Reviewed wording. Every option in a row expresses the same source claim.
+# Neither a changed article nor a failed free-form draft may trigger a substitute.
 PLANS={
     'Moon rotation':(
-        ('same hemisphere faces','moon','Ask the short opening question exactly.'),
-        ('complete orbit around Earth','moon earth','Start with చంద్రుడు. Describe its path around Earth.'),
-        ('rotates or spins','moon rotation','Start with అదే సమయంలో. Mention spinning on its own axis.'),
-        ('same rate.*revolves','moon orbit','Ask whether the motions take different amounts of time.'),
-        ('rotates or spins.*same','moon earth orbit','Compare the durations using పట్టే సమయం ఒక్కటే. No numbers.'),
-        ('same hemisphere faces','moon near side','Connect the result with అందుకే. State which side we see. End with కనిపిస్తుంది.'),
+        ('same hemisphere faces','moon',('చంద్రుడి ఒకే వైపు ఎందుకు?', 'చంద్రుడి ఒక వైపే కనిపిస్తుందా?')),
+        ('complete orbit around Earth','moon earth',('చంద్రుడు భూమి చుట్టూ తిరుగుతాడు.',)),
+        ('rotates or spins','moon rotation',('తన చుట్టూ తాను కూడా తిరుగుతాడు.',)),
+        ('same rate.*revolves','moon orbit',('మరి ఈ కదలికలకు ఎంత సమయం పడుతుంది?', 'ఈ కదలికలకు పట్టే సమయం వేరా?')),
+        ('rotates or spins.*same','moon earth orbit',('రెండింటికీ పట్టే సమయం ఒక్కటే.',)),
+        ('same hemisphere faces','moon near side',('అందుకే మనకు చంద్రుడి ఒకే వైపు కనిపిస్తుంది.',)),
     ),
     'Hearing':(
-        ('hearing depends','human ear','Ask how a sound is heard.'),
-        ('sound waves enter','outer ear','Describe waves entering the ear.'),
-        ('eardrum vibrates','eardrum','Describe the eardrum vibrating. Stop there. Omit bone count.'),
-        ('hearing depends.*electrical signals','inner ear','Summarize the conversion of sound waves to electrical signals inside the ear.'),
-        ('auditory nerve.*brain','auditory nerve','Trace the signal along the nerve to the brain.'),
-        ('which turns it into a sound','human brain','Use మెదడు as the subject and ఆ సంకేతాన్ని as object. End with శబ్దంగా గుర్తిస్తుంది.'),
+        ('hearing depends','human ear',('శబ్దం ఎలా వినిపిస్తుంది?', 'మనం శబ్దాన్ని ఎలా వింటాం?')),
+        ('sound waves enter','outer ear',('శబ్ద తరంగాలు చెవిలోకి వెళ్తాయి.', 'శబ్ద తరంగాలు మన చెవిలోకి చేరతాయి.')),
+        ('eardrum vibrates','eardrum',('ఆ తరంగాలకు చెవిపొర కంపిస్తుంది.',)),
+        ('hearing depends.*electrical signals','inner ear',('చెవి లోపల ఈ కంపనాలు విద్యుత్ సంకేతాలుగా మారుతాయి.',)),
+        ('auditory nerve.*brain','auditory nerve',('వినికిడి నరం ఆ సంకేతాలను మెదడుకు చేరవేస్తుంది.',)),
+        ('which turns it into a sound','human brain',('మెదడు ఆ సంకేతాలను శబ్దంగా గుర్తిస్తుంది.',)),
     ),
     'Saturn rings':(
-        ('chunks of ice and rock','saturn rings','Ask what the rings are made of.'),
-        ('ring particles mostly','saturn rings','Describe the many pieces in the rings. Omit all counts.'),
-        ('dust.sized','ice grains','Compare some grains to dust using దుమ్ము రేణువంత. End with ఉంటాయి.'),
-        ('big as a house','ice chunks','Contrast others using ఇల్లంత పెద్దగా. End with ఉంటాయి.'),
-        ('chunks of ice and rock.*dust','icy rock dust','Describe the dust on the pieces. Use పైన and ఉంటుంది.'),
-        ('chunks of ice and rock','saturn rings','Explain what makes up the rings. Mention మంచు and రాళ్లు. Use a full verb.'),
+        ('chunks of ice and rock','saturn rings',('శని వలయాలు దేనితో ఏర్పడ్డాయి?', 'శని గ్రహం వలయాల్లో ఏముంటుంది?')),
+        ('ring particles mostly','saturn rings',('ఆ వలయాల్లో ఎన్నో చిన్న ముక్కలుంటాయి.',)),
+        ('dust.sized','ice grains',('కొన్ని దుమ్ము రేణువంత చిన్నగా ఉంటాయి.',)),
+        ('big as a house','ice chunks',('మరికొన్ని ఏకంగా ఇల్లంత పెద్దగా ఉంటాయి.', 'ఇంకొన్ని ముక్కలు ఇల్లంత పెద్దగా ఉంటాయి.')),
+        ('chunks of ice and rock.*dust','icy rock dust',('ఆ ముక్కలపై దుమ్ము కూడా ఉంటుంది.',)),
+        ('chunks of ice and rock','saturn rings',('మంచు ముక్కలూ రాళ్లూ కలిసి ఆ వలయాలను ఏర్పరుస్తాయి.',)),
     ),
 }
 
@@ -157,9 +145,9 @@ PLANS={
 def plan(topic,source):
     if topic.name not in PLANS:return None
     rows=[]
-    for pattern,visual,aim in PLANS[topic.name]:
+    for pattern,visual,options in PLANS[topic.name]:
         ref=next((i for i,s in enumerate(source,1) if re.search(pattern,s,re.I)),None)
         if not ref:raise ValueError('Missing live source for step '+str(len(rows)+1))
-        rows.append(dict(ref=ref,visual=visual,aim=aim))
+        rows.append(dict(ref=ref,visual=visual,options=options))
     if len({s['ref'] for s in rows})<2:raise ValueError('Need distinct source claims')
     return rows

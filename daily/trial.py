@@ -33,10 +33,10 @@ def trial(state):
         except (RuntimeError,ValueError,KeyError,OSError) as err:
             print('DRAFT HELD',name,str(err)[:170] if isinstance(err,(RuntimeError,ValueError)) else type(err).__name__)
             if 'No usable response' in str(err):break
-    print('DRAFT SUMMARY',checked,'of',len(subjects),'reached editorial review')
+    print('GUIDED DRAFT SUMMARY',checked,'of',len(subjects),'reached editorial review')
     return checked>0
 
 
 if __name__=='__main__':
     if not trial(json.loads((prepare.ROOT/'state.json').read_bytes())):
-        raise SystemExit('No fresh draft passed the writing checks. All drafts remain on editorial hold.')
+        raise SystemExit('No guided draft passed the writing checks. All drafts remain on editorial hold.')
