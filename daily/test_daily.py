@@ -161,6 +161,27 @@ class Stories(unittest.TestCase):
             self.assertIn('json',call.args[0].lower())
         self.assertEqual(len(result['references']),2)
 
+    def test_inconsistent_reader_rechecks_same_draft_once_and_keeps_real_rejections(self):
+        topic=next(sources.topics('food'))
+        shots=rows('food')
+        ok=dict.fromkeys(editor.FLAGS,True)
+        ok.update(translation=['A full sentence']*6,focus='popcorn',answer=shots[-1]['line'],repair='')
+        wrong={**ok,'connected':False,'repair':'No issues'}
+        rejected={**wrong,'repair':'The ending adds an unrelated detail.'}
+        def run():
+            return editor.review(shots,'source',topic,[],'writer')
+        with patch('editor.ask',side_effect=[(wrong,'reader'),(ok,'reader')]) as ask:
+            self.assertEqual(run(),(ok,'reader'))
+            self.assertEqual(ask.call_count,2)
+            self.assertTrue(all(c.kwargs['exclude']=='writer' for c in ask.call_args_list))
+        for bad,attempts in [(wrong,2),(rejected,1),({**ok,'focus':'popcorn machine'},2),
+                             ({**ok,'supported':'true'},2),({**ok,'answer':shots[2]['line']},2)]:
+            with patch('editor.ask',return_value=(bad,'reader')) as ask:
+                with self.assertRaises(ValueError):run()
+                self.assertEqual(ask.call_count,attempts)
+        with patch('editor.ask',return_value=(ok,'writer')):
+            with self.assertRaises(ValueError):run()
+
     def test_irrelevant_footage_and_garbled_telugu(self):
         coral=next(t for t in sources.topics('ocean') if t.name=='Living corals')
         animal=next(t for t in sources.topics('animal') if t.name=='Chameleon')
