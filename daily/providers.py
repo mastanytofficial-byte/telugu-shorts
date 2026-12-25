@@ -4,7 +4,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request,urlopen
 
 
-def api(url, body, headers, attempts=2):
+def api(url, body, headers, attempts=3):
     req=Request(url, data=json.dumps(body).encode(), headers={'Content-Type':'application/json','User-Agent':'FactverseTelugu/1.0 (https://github.com/mastanytofficial-byte/telugu-shorts)',**headers})
     for attempt in range(attempts):
         try:
@@ -24,8 +24,12 @@ def api(url, body, headers, attempts=2):
                 raise ValueError('Incomplete structured response') from None
             delay=e.headers.get('Retry-After','')
             seconds=float(delay) if re.fullmatch(r'\d+(?:\.\d+)?',delay) else 3
-            if e.code not in (408,429,500,502,503,504) or seconds>18 or attempt==attempts-1:
+            # Honour the service's retry window. A long quota reset must hold
+            # the story, never trigger a stream of requests or a weaker review.
+            if e.code not in (408,429,500,502,503,504) or seconds>65 or attempt==attempts-1:
                 raise RuntimeError(f'API HTTP {e.code}') from None
+            if e.code==429:
+                seconds=max(seconds+2,15*(attempt+1))
             time.sleep(max(2,seconds))
         except (URLError,TimeoutError):
             if attempt==attempts-1:

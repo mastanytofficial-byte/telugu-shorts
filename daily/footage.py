@@ -53,7 +53,7 @@ def assemble(topic,shots,used,omit):
     # Reserve search capacity for the answer before the query limit is reached.
     queries=list(dict.fromkeys([topic.subject,shots[-1]['visual'].lower()]+[s['visual'].lower() for s in shots[:-1]]))
     if shots[-1]['visual']=='human brain':
-        queries[2:2]=['brain animation','human brain model','brain scan','brain anatomy']
+        queries[2:2]=['brain 3d','brain animation','human brain model','brain anatomy']
     if shots[-1]['visual']=='river flowing into ocean':
         queries=[topic.subject,shots[-1]['visual'],'river mouth ocean','river stream rocks',
                  'rain falling on stones','river rocks','rocks in stream']
@@ -81,7 +81,7 @@ def assemble(topic,shots,used,omit):
             pool.append(dict(id=item['id'],image=item['image'],clip=link,url=item['url'],by=item['user']['name']))
             seen.add(item['id'])
             picked+=1
-            if picked>=(16 if query in (topic.subject,shots[-1]['visual'].lower()) or query.startswith('baby ') else 8):break
+            if picked>=(16 if query in (topic.subject,shots[-1]['visual'].lower()) or query.startswith('baby ') or 'brain' in query else 8):break
     print("CANDIDATES",len(pool),flush=True)
     # Preserve coverage of each subject when there are many visual queries.
     with ThreadPoolExecutor(5) as workers:
@@ -148,7 +148,7 @@ def depicts(shot,url):
         return False
     if 'brain' in cue.split():
         return bool(words & {'brain','brains','cerebrum'}) and not words.intersection(
-            {'gloves','nasal','nose','surgeon','surgery','dissection','skull','puzzle','zombie','preserved','tissue','jar','specimen','blood','cadaver','laboratory','sliced','slice'})
+            {'heart','hearts','cardiac','lungs','liver','love','versus','question','balance','gut','gloves','nasal','nose','surgeon','surgery','dissection','skull','puzzle','zombie','preserved','tissue','jar','specimen','blood','cadaver','laboratory','sliced','slice'})
     if cue=='river flowing into ocean':
         return bool(words & {'estuary','delta'}) or bool(
             words & {'river','stream','rivers'} and words & {'sea','ocean','mouth','coast','beach'})
@@ -178,6 +178,9 @@ def render_with_replacements(topic,shots,items,pics,folder,spans,v,render):
                     scores[0][i,j]+=.035
     blocked=set()
     renders=0
+    if shots and shots[-1].get('visual')=='human brain':
+        print('Brain candidates',[item['url'].split('/')[-2] for j,item in enumerate(items)
+              if scores[0][5,j]>.21],flush=True)
     for attempt in range(14):
         ids=assign(*scores,blocked=blocked)
         chosen=[items[i] for i in ids]
@@ -192,6 +195,6 @@ def render_with_replacements(topic,shots,items,pics,folder,spans,v,render):
             return chosen,render(folder,topic,shots,paths,spans,v)
         except ReplaceClip as exc:
             print('Replace clip after decode',exc,flush=True)
-            if renders>=4:raise
+            if renders>=6:raise
             blocked.add(ids[exc.index])
     raise ValueError('No complete set of suitable clips')

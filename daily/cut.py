@@ -149,13 +149,15 @@ def overlay(im,cue,idx,p):
     return im
 
 
-def stream_clip(path,n):
+def stream_clip(path,n,centred=False):
     # Keep nearly all of a square subject. Extend the edges of wide shots softly.
     info=json.loads(subprocess.check_output(['ffprobe','-v','error','-protocol_whitelist','file,pipe',
         '-select_streams','v:0','-show_streams','-of','json',str(path)]))['streams'][0]
     t=float(info['duration'])
     if t+.005<n/FPS: raise ValueError('Short clip')
-    offset=min((t-n/FPS)*.32,2.1)
+    # Stock thumbnails typically come from the middle. Avoid title or fade-in
+    # frames at the start of an animated illustration.
+    offset=(t-n/FPS)*.50 if centred else min((t-n/FPS)*.32,2.1)
     if info['width']/info['height']<.76:
         vf='scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280'
     else:
@@ -239,7 +241,8 @@ def encode(folder,topic,shots,paths,spans,v):
     with subprocess.Popen(args,stdin=subprocess.PIPE) as proc:
         try:
             for i,((cue,a,b),path) in enumerate(zip(spans,paths,strict=True)):
-                for j,im in enumerate(stream_clip(path,b-a)):
+                centred='brain' in shots[i]['visual'].lower().split()
+                for j,im in enumerate(stream_clip(path,b-a,centred)):
                     if illustrated:diagram(im,topic.name,i,j/(b-a))
                     if 'bus_scale' in shots[i]:
                         bus_scale(im,*shots[i]['bus_scale'],j/(b-a))

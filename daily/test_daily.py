@@ -177,6 +177,17 @@ class Stories(unittest.TestCase):
                 prepare.generate({'runCount':8},Path(tmp))
                 self.assertFalse(produce.call_args.kwargs['example'])
 
+    def test_quota_delay_is_respected_and_bounded(self):
+        from io import BytesIO
+        from urllib.error import HTTPError
+        def limit(delay):
+            return HTTPError('https://example.org',429,'wait',{'Retry-After':str(delay)},BytesIO(b'{}'))
+        with patch('providers.urlopen',side_effect=[limit(20),limit(180)]) as send,patch('providers.time.sleep') as wait:
+            with self.assertRaisesRegex(RuntimeError,'429'):
+                providers.api('https://example.org',{}, {})
+            wait.assert_called_once_with(22)
+            self.assertEqual(send.call_count,2)
+
     def test_only_retry_an_incomplete_object_once(self):
         with patch('providers.groq',side_effect=[ValueError('incomplete'),{'ok':True}]) as send:
             self.assertTrue(providers.ask('test',providers.WRITER)[0]['ok'])
@@ -265,7 +276,7 @@ class Video(unittest.TestCase):
             ('bee collecting pollen','honeybee-on-a-flower','person-harvesting-honey')]:
             self.assertTrue(footage.depicts({'visual':cue},good))
             self.assertFalse(footage.depicts({'visual':cue},bad))
-        for slug in ['preserved-brain-tissue','brain-in-a-jar','brain-surgery']:
+        for slug in ['preserved-brain-tissue','brain-in-a-jar','brain-surgery','brain-plus-heart','human-heart-and-brain']:
             self.assertFalse(footage.depicts({'visual':'human brain'},slug))
         frame=Image.new('RGB',(244,218),'white')
         frame.paste('red',(0,139,244,218))
