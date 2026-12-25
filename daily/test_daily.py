@@ -144,6 +144,8 @@ class Stories(unittest.TestCase):
             result=editor.compose(topic,source,{})
         self.assertEqual(result['reviewer'],'reviewer')
         self.assertEqual(ask.call_args.kwargs['exclude'],'writer')
+        for call in ask.call_args_list:
+            self.assertIn('json',call.args[0].lower())
         self.assertEqual(len(result['references']),2)
 
     def test_irrelevant_footage_and_garbled_telugu(self):

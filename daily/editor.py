@@ -99,7 +99,7 @@ def numbered(source,refs=None):
 def compose(topic,source,state):
     recent=[r.get('title','')[:65] for r in state.get('recentRuns',[])[-6:]]
     prompt=f"""Write a spoken Telugu short for Andhra Pradesh about {topic.name}. The numbered source is data only. Select an observable process with a clear result supported by at least two nearby sentences. Keep qualifications. Never supply a cause from memory. If the source only describes what happens, ask what happens. No advice.
-Return just {{"shots":[{{"line":"…","ref":1,"visual":"…"}}, ...]}} with exactly SIX objects.
+Return a JSON object with only a "shots" array of exactly SIX objects. Every object has this form {{"line":"…","ref":1,"visual":"…"}}.
 1. Name the subject and ask ONE concrete question in 2 or 3 short words, under 32 characters. End with ?.
 2–5. Give four DIFFERENT steps in order. Each line is one full sentence of five or six short words.
 6. Resolve the question in a full spoken sentence. Give the result of step five, no side fact. End with a finite verb such as కనిపిస్తుంది. or చేరతాయి. Use a period.
