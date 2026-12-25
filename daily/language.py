@@ -129,7 +129,7 @@ PLANS={
         ('eardrum vibrates','eardrum',('ఆ తరంగాలకు చెవిపొర కంపిస్తుంది.',)),
         ('hearing depends.*electrical signals','inner ear',('చెవి లోపల ఈ కంపనాలు విద్యుత్ సంకేతాలుగా మారుతాయి.',)),
         ('auditory nerve.*brain','auditory nerve',('వినికిడి నరం ఆ సంకేతాలను మెదడుకు చేరవేస్తుంది.',)),
-        ('which turns it into a sound','human brain neural signals',('మన మెదడే ఆ సంకేతాలను శబ్దంగా గుర్తిస్తుంది.',)),
+        ('which turns it into a sound','brain processing sound signals',('మన మెదడే ఆ సంకేతాలను శబ్దంగా గుర్తిస్తుంది.',)),
     ),
     'Saturn rings':(
         ('chunks of ice and rock','saturn rings',('శని వలయాల్లో ఏముంటాయి?', 'శని గ్రహం వలయాల్లో ఏముంటుంది?')),

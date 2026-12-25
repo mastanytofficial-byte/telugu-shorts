@@ -264,6 +264,11 @@ class Stories(unittest.TestCase):
                 editor.compose(topic,['A new article.','Another unrelated sentence.'],{})
             ask.assert_not_called()
 
+    def test_hearing_needs_both_the_brain_and_sound(self):
+        visual=language.PLANS['Hearing'][-1][1].split()
+        self.assertIn('brain',visual)
+        self.assertIn('sound',visual)
+
     def test_stilted_accepted_drafts_must_not_recur(self):
         good=['శబ్దం ఎలా వినిపిస్తుంది?', 'శబ్ద తరంగాలు చెవిలోకి వెళ్తాయి.', 'ఆ తరంగాలకు చెవిపొర కదులుతుంది.',
               'లోపల అవి విద్యుత్ సంకేతాలుగా మారుతాయి.', 'ఆ సంకేతాలు మెదడుకు చేరతాయి.', 'మెదడు వాటిని శబ్దంగా గుర్తిస్తుంది.']
