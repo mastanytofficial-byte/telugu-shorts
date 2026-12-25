@@ -124,20 +124,20 @@ PLANS={
         ('same hemisphere faces','moon near side',('అందుకే మనకు చంద్రుడి ఒకే వైపు కనిపిస్తుంది.',)),
     ),
     'Hearing':(
-        ('hearing depends','human ear',('శబ్దం ఎలా వినిపిస్తుంది?', 'మనం శబ్దాన్ని ఎలా వింటాం?')),
+        ('which turns it into a sound','human ear',('శబ్దాన్ని గుర్తించేది ఏది?', 'శబ్దాన్ని గుర్తించేది చెవేనా?')),
         ('sound waves enter','outer ear',('శబ్ద తరంగాలు చెవిలోకి వెళ్తాయి.', 'శబ్ద తరంగాలు మన చెవిలోకి చేరతాయి.')),
         ('eardrum vibrates','eardrum',('ఆ తరంగాలకు చెవిపొర కంపిస్తుంది.',)),
         ('hearing depends.*electrical signals','inner ear',('చెవి లోపల ఈ కంపనాలు విద్యుత్ సంకేతాలుగా మారుతాయి.',)),
         ('auditory nerve.*brain','auditory nerve',('వినికిడి నరం ఆ సంకేతాలను మెదడుకు చేరవేస్తుంది.',)),
-        ('which turns it into a sound','human brain',('మెదడు ఆ సంకేతాలను శబ్దంగా గుర్తిస్తుంది.',)),
+        ('which turns it into a sound','human brain neural signals',('మన మెదడే ఆ సంకేతాలను శబ్దంగా గుర్తిస్తుంది.',)),
     ),
     'Saturn rings':(
-        ('chunks of ice and rock','saturn rings',('శని వలయాలు దేనితో ఏర్పడ్డాయి?', 'శని గ్రహం వలయాల్లో ఏముంటుంది?')),
+        ('chunks of ice and rock','saturn rings',('శని వలయాల్లో ఏముంటాయి?', 'శని గ్రహం వలయాల్లో ఏముంటుంది?')),
         ('ring particles mostly','saturn rings',('ఆ వలయాల్లో ఎన్నో చిన్న ముక్కలుంటాయి.',)),
         ('dust.sized','ice grains',('కొన్ని దుమ్ము రేణువంత చిన్నగా ఉంటాయి.',)),
-        ('big as a house','ice chunks',('మరికొన్ని ఏకంగా ఇల్లంత పెద్దగా ఉంటాయి.', 'ఇంకొన్ని ముక్కలు ఇల్లంత పెద్దగా ఉంటాయి.')),
+        ('big as a house','ice chunks',('మరికొన్ని ముక్కలు ఇల్లంత ఉంటాయి.', 'ఇంకొన్ని ముక్కలు ఇల్లంత పెద్దగా ఉంటాయి.')),
         ('chunks of ice and rock.*dust','icy rock dust',('ఆ ముక్కలపై దుమ్ము కూడా ఉంటుంది.',)),
-        ('chunks of ice and rock','saturn rings',('మంచు ముక్కలూ రాళ్లూ కలిసి ఆ వలయాలను ఏర్పరుస్తాయి.',)),
+        ('chunks of ice and rock','saturn rings ice rocks',('శని వలయాల్లో మంచు ముక్కలూ రాళ్లూ ఉంటాయి.',)),
     ),
 }
 
