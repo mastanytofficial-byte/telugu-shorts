@@ -26,7 +26,7 @@ jobs:
           # Only skip the six repeat renders for a known writing-only diff.
           render=yes
           if git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed" &&
-             ! grep -Ev '^(daily/(editor\.py|language\.py|trial\.py|test_daily\.py|README\.md)|\.github/workflows/daily-proof\.yml)$' "$RUNNER_TEMP/changed"; then
+             ! grep -Ev '^(daily/(editor\.py|language\.py|providers\.py|trial\.py|test_daily\.py|README\.md)|\.github/workflows/daily-proof\.yml)$' "$RUNNER_TEMP/changed"; then
             render=no
           fi
           echo "render=$render" >> "$GITHUB_OUTPUT"

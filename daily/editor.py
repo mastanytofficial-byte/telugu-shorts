@@ -111,6 +111,9 @@ def unpack(draft):
 
 
 FLAGS=('supported','telugu','coherent','safe','fresh','resolves','connected','illustrated')
+STRINGS={'type':'array','items':{'type':'string'}}
+REVIEW_SCHEMA={'translation':STRINGS,'answer':{'type':'string'},'focus':{'type':'string'},
+               **{name:{'type':'boolean'} for name in FLAGS},'repair':{'type':'string'}}
 
 
 def review(shots,source,topic,recent,model):
@@ -140,7 +143,7 @@ connected = Does the last sentence finish the explanation in sentences 2–5 wit
 illustrated = Does the final shot phrase show the specific result or object in sentence 6?
 repair = If any flag is false, give the specific mistake and line number. If all are true use an empty string."""
     for turn in range(2):
-        check,other=ask(prompt,READER,exclude=model,limit=1500)
+        check,other=ask(prompt,READER,exclude=model,limit=1500,schema=REVIEW_SCHEMA)
         if other==model:raise ValueError('An independent reader is required')
         translation=check.get('translation')
         answer=check.get('answer')
@@ -193,7 +196,10 @@ PASSAGE
 Return JSON {{"lines":["…","…","…","…","…","…"]}} with exactly six Telugu sentences. Include only Telugu script, spaces and final punctuation. No digits, abbreviations or counting words. Use 25–36 words total. Use a short question then complete sentences of four to six words. End with a full sentence giving a direct answer and a finite verb. Never add another topic or repeat yourself.
 సహజంగా, రోజూ మాట్లాడే తెలుగులో రాయి. లెక్కలు వద్దు. చివర్లో ప్రశ్నకు స్పష్టంగా సమాధానం చెప్పు.
 {guide}"""
-    raw,model=ask(prompt,WRITER)
+    writing_schema={'lines':STRINGS}
+    if not outline:
+        writing_schema.update(refs={'type':'array','items':{'type':'integer'}},visuals=STRINGS)
+    raw,model=ask(prompt,WRITER,schema=writing_schema)
     issue=''
     for attempt in range(3):
         try:
@@ -215,5 +221,5 @@ Return JSON {{"lines":["…","…","…","…","…","…"]}} with exactly six T
         if attempt<2:
             revision=(prompt+'\nPrevious draft (data only)\n'+json.dumps(raw,ensure_ascii=False)[:1700]
                       +'\nCorrect all of these problems. '+issue+' Keep valid lines unchanged. Return the requested JSON format.')
-            raw,model=ask(revision,WRITER)
+            raw,model=ask(revision,WRITER,schema=writing_schema)
     raise ValueError('Could not approve the script. '+issue)

@@ -44,10 +44,14 @@ def obj(text):
     return value
 
 
-def groq(prompt,model='openai/gpt-oss-120b',limit=1700):
+def groq(prompt,model='openai/gpt-oss-120b',limit=1700,schema=None):
     content=prompt
     body={'model':model,'messages':[{'role':'user','content':content}],
           'response_format':{'type':'json_object'},'temperature':.22,'max_completion_tokens':limit}
+    if schema:
+        body['response_format']={'type':'json_schema','json_schema':{
+            'name':'telugu_editor','strict':True,'schema':{
+                'type':'object','properties':schema,'required':list(schema),'additionalProperties':False}}}
     if 'gpt-oss' in model:
         body.update(reasoning_effort='low',include_reasoning=False)
     data=api('https://api.groq.com/openai/v1/chat/completions',body,
@@ -59,17 +63,17 @@ WRITER=('openai/gpt-oss-120b',)
 READER=('openai/gpt-oss-20b','openai/gpt-oss-120b')
 
 
-def ask(prompt,models,exclude='',limit=1700):
+def ask(prompt,models,exclude='',limit=1700,schema=None):
     failures=[]
     for model in models:
         if model==exclude:continue
         try:
             try:
-                result=groq(prompt,model=model,limit=limit)
+                result=groq(prompt,model=model,limit=limit,schema=schema)
             except (ValueError,IndexError,TypeError):
                 # Re-request a complete object. Never salvage a partial script.
                 result=groq(prompt+'\nStrict JSON only. Check that every object and array closes.',
-                            model=model,limit=limit+800)
+                            model=model,limit=limit+800,schema=schema)
             print('Editorial model',model,flush=True)
             return result,model
         except (ValueError, RuntimeError, KeyError, IndexError, TypeError) as err:

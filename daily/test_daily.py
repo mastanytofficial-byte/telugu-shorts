@@ -291,6 +291,16 @@ class Stories(unittest.TestCase):
             wait.assert_called_once_with(22)
             self.assertEqual(send.call_count,2)
 
+    def test_reader_schema_requires_every_flag_and_cannot_add_fields(self):
+        response={'choices':[{'message':{'content':'{}'}}]}
+        with patch.dict('os.environ',{'GROQ_API_KEY':'test'}),patch('providers.api',return_value=response) as call:
+            providers.groq('check',schema=editor.REVIEW_SCHEMA)
+        schema=call.call_args.args[1]['response_format']['json_schema']
+        self.assertIs(schema['strict'],True)
+        self.assertIs(schema['schema']['additionalProperties'],False)
+        self.assertEqual(set(schema['schema']['required']),set(editor.FLAGS)|{'translation','answer','focus','repair'})
+        for key in editor.FLAGS:self.assertEqual(schema['schema']['properties'][key],{'type':'boolean'})
+
     def test_only_retry_an_incomplete_object_once(self):
         with patch('providers.groq',side_effect=[ValueError('incomplete'),{'ok':True}]) as send:
             self.assertTrue(providers.ask('test',providers.WRITER)[0]['ok'])
