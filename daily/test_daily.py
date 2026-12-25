@@ -102,6 +102,26 @@ class Stories(unittest.TestCase):
         self.assertEqual(editor.spoken('అది మన మెదడే।'),'అది మన మెదడే.')
         self.assertEqual(editor.spoken('అది మన మెదడే'),'అది మన మెదడే.')
 
+    def test_repair_identifies_every_bad_line_without_echoing_private_text(self):
+        shots=rows('food')
+        shots[1]['line']='ఇది Otherword కాదు.'
+        shots[3]['line']='ఆ గింజలో రెండు పదార్థాలు ఉన్నాయి.'
+        with self.assertRaises(ValueError) as err:
+            editor.validate({'shots':shots},['first','second'],{})
+        message=str(err.exception)
+        self.assertIn('Shot 2. Rewrite word 2',message)
+        self.assertIn('Shot 4.',message)
+        self.assertIn('రెండు',message)
+        self.assertNotIn('Otherword',message)
+
+    def test_spoken_normalizes_typography_and_keeps_rejections(self):
+        self.assertEqual(editor.spoken('చెవి ఎలా వింటుంది？'),'చెవి ఎలా వింటుంది?')
+        self.assertEqual(editor.spoken('ఆ\u200bశబ్దం వినిపిస్తుంది。'),'ఆ శబ్దం వినిపిస్తుంది.')
+        for bad in ['ఆ శబ్దం ౧౦ సార్లు వినిపిస్తుంది.','ఆ శబ్దం，రెండు సార్లు వినిపిస్తుంది。',
+                    'ఆ శబ్దం？ ఇది వేరే విషయం。','ఇది వే\u200dల సంవత్సరాలు.']:
+            with self.assertRaises(ValueError):
+                editor.spoken(bad)
+
     def test_unsupported_and_repeated_lines_are_rejected(self):
         original=rows('food')
         for i,field,bad in [(1,'ref',False),(1,'ref',400),(2,'visual','https://example.com'),

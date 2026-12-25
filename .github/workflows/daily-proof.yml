@@ -16,14 +16,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           persist-credentials: false
+      - name: Determine whether the renderer changed
+        id: scope
+        env:
+          BASE: ${{ github.event.before }}
+        run: |
+          # Only skip the six repeat renders for a known writing-only diff.
+          render=yes
+          if git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed" &&
+             ! grep -Ev '^(daily/(editor\.py|language\.py|trial\.py|test_daily\.py|README\.md)|\.github/workflows/daily-proof\.yml)$' "$RUNNER_TEMP/changed"; then
+            render=no
+          fi
+          echo "render=$render" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
       - name: Prepare Telugu text, audio and visual matching
+        if: steps.scope.outputs.render == 'yes'
         run: |
           npm ci --omit=dev --ignore-scripts
           bash daily/install.sh
+      - name: Prepare a writing-only run
+        if: steps.scope.outputs.render == 'no'
+        run: |
+          sudo apt-get update -qq -o Acquire::Retries=3
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-core fonts-dejavu-core python3-venv
+          /usr/bin/python3 -m venv .venv
+          .venv/bin/python -m pip install -q --disable-pip-version-check --only-binary=:all: numpy==2.2.6 Pillow==12.2.0
       - name: Check the automated producer and simulated uploads
         run: |
           node --test daily/release.test.js
@@ -31,6 +52,7 @@ jobs:
       - name: Test sources in all ten categories
         run: .venv/bin/python -u daily/sources.py
       - name: Generate samples using the daily pipeline
+        if: steps.scope.outputs.render == 'yes'
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
@@ -49,7 +71,7 @@ jobs:
         if: always()
         run: git diff --exit-code -- state.json last-article.json
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.scope.outputs.render == 'yes'
         with:
           path: samples/
           if-no-files-found: warn

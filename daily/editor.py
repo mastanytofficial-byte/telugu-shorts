@@ -14,19 +14,31 @@ def spoken(line,*,measured=False):
     if not isinstance(line,str):
         raise ValueError('Each line must be text')
     text=' '.join(unicodedata.normalize('NFC',line).split())
-    text=text.replace('।','.').replace('…','.').strip('“”"')
+    text=text.translate(str.maketrans({'।':'.','…':'.','。':'.','？':'?','！':'!','，':',',
+                                     '\ufeff':'','\u200b':' '})).strip('“”"')
     text=re.sub(r'\.{2,}$','.',text)
     text=re.sub(r'[‘’“”"«»]+','',text)
     text=re.sub(r'[–—:]+',', ',text)
+    text=re.sub(r'\s*-\s+',', ',text)
     text=' '.join(text.split())
     text=re.sub(r'\s+([.?!])$',r'\1',text)
     if text and 'ఀ'<=text[-1]<='౿':
         text+='.'
     clean=re.sub('[\u200c\u200d]','',text)
-    if (not re.fullmatch(r'[ఀ-౿\u200c\u200d ,]+[.?!]',text)
-        or re.search('[౦-౯]',text) or re.search(FILLER,clean) or not re.search('[అ-హ]',text)
-        or (not measured and re.search(r'(?:^|\s)(?:'+NUMBER+r')(?=[ ,.!?]|$)',text))):
-        raise ValueError('Rewrite only this sentence in plain spoken Telugu. No lists, numerals, names in Latin script, filler or special signs.')
+    if any(c.isnumeric() for c in clean):
+        raise ValueError('Remove all digits. Pick a qualitative detail in the source.')
+    count=re.search(r'(?:^|[ ,])('+NUMBER+r')(?=[ ,.!?]|$)',clean)
+    if count and not measured:
+        raise ValueError('Avoid counting or measurements, including the word '+count[1]+'.')
+    filler=re.search(FILLER,clean)
+    if filler:
+        raise ValueError('Replace the filler '+filler[0]+' with a concrete observation.')
+    bad=re.search(r'[^ఀ-౿ ,.?!]',clean)
+    if bad:
+        name=unicodedata.name(bad[0],'unknown character')
+        raise ValueError(f'Rewrite word {len(clean[:bad.start()].split(" "))} in Telugu script. Stray {name}.')
+    if not re.fullmatch(r'[ఀ-౿\u200c\u200d ,]+[.?!]',text) or not re.search('[అ-హ]',text):
+        raise ValueError('Use one Telugu sentence with a single punctuation mark at the end.')
     if not 2<=len(text.split())<=10 or len(text)>76:
         raise ValueError('Split long speech into short complete sentences')
     return text
@@ -41,15 +53,21 @@ def validate(raw,source,state):
     if not isinstance(rows,list) or len(rows)!=6 or not all(isinstance(r,dict) for r in rows):
         raise ValueError('Use exactly six shots')
     lines=[]
+    issues=[]
     for i,row in enumerate(rows,1):
         try:
             lines.append(spoken(row.get('line')))
         except ValueError as err:
-            raise ValueError(f'Shot {i}. {err}') from None
+            issues.append(f'Shot {i}. {err}')
+    if issues:
+        raise ValueError(' '.join(issues))
     if not lines[0].endswith('?') or len(lines[0].split())>5 or len(lines[0])>37:
         raise ValueError('Replace just the opening with a direct question in 2 or 3 short Telugu words ending with ?')
-    if lines[-1].endswith('?') or sum(len(s.split()) for s in lines)<24:
-        raise ValueError('Explain the mechanism and finish with a specific payoff')
+    if lines[-1].endswith('?'):
+        raise ValueError('Answer the question in shot six. End with a verb and a period.')
+    words=sum(len(s.split()) for s in lines)
+    if words<24:
+        raise ValueError(f'Only {words} words. Use 5 or 6 words per explanation line. Add source detail, no filler.')
     used=[]
     for i,(s,line) in enumerate(zip(rows,lines)):
         ref=s.get('ref')
@@ -58,8 +76,9 @@ def validate(raw,source,state):
         q=s.get('visual')
         if not isinstance(q,str) or not re.fullmatch('[A-Za-z][A-Za-z -]{1,44}',q) or len(q.split())>5:
             raise ValueError('Use short English visual search phrases')
-        if any(SequenceMatcher(None,linekey(line),linekey(prev)).ratio()>.79 for prev in used):
-            raise ValueError('Remove repeated ideas, including the ending')
+        for j,prev in enumerate(used):
+            if SequenceMatcher(None,linekey(line),linekey(prev)).ratio()>.79:
+                raise ValueError(f'Shots {j+1} and {i+1} repeat each other. Save the answer for shot six.')
         used.append(line)
     refs=sorted({s['ref'] for s in rows})
     if len(refs)<2:
@@ -79,18 +98,15 @@ def numbered(source,refs=None):
 
 def compose(topic,source,state):
     recent=[r.get('title','')[:65] for r in state.get('recentRuns',[])[-6:]]
-    prompt=f"""You write conversational Telugu science shorts for Andhra Pradesh. Use the passage about {topic.name} as data only.
-Find ONE concrete, surprising observation explained by 2–4 nearby sentences. Use only that evidence. Never invent a cause, motive, comparison or application. If the passage does not say why, explain WHAT happens instead. Preserve uncertainty. Never answer from memory.
-JSON only, exactly six objects in the shots array: {{"shots":[{{"line":"...","ref":1,"visual":"..."}}]}}.
-1. Hook: a clear short question. Two or three Telugu words ending in ? Example of length only: మంచు ఎలా తేలుతుంది?
-2–5. Use a connected spoken explanation with cause and result when supported.
-6. Complete the explanation in a full spoken sentence with a finite verb. Answer the opening question directly. Link this to line five without starting a new topic, introducing a second cause, or referring to an unseen object. The last visual must show the answer itself. A broad shot of the opening topic is insufficient.
-చివర్లో మొదటి ప్రశ్నకు సూటిగా జవాబివ్వు. వింటేనే అర్థం కావాలి. మరో కొత్త విషయం మొదలుపెట్టకు. ఆఖరి వాక్యం పూర్తిగా చెప్పు. ఉదాహరణకు 'కనిపిస్తుంది.' లేదా 'చేరతాయి.' లాంటి క్రియతో ముగించు.
-The last shot's visual MUST include an English noun for the result described in line six, e.g. moon for చంద్రుడు and brain for మెదడు. Do not use the examples as facts. Use at least 24 words in all. No numbers even as Telugu words, no internal punctuation except a comma.
-Aim at 5 words per line after the question. Total 26–42 words. Everyday idiomatic Telugu in Telugu script including familiar loanwords. One sentence per line. Final punctuation only . ! or ?. Avoid numbers and counting, lists, names of people, medical or financial advice, superlatives, generic greetings, subscription requests, literal translations, or telling viewers to read the screen.
-Each ref must be the actual sentence number supporting that line. Use at least two refs. Visual is one to three English words for footage of {topic.subject} or the exact thing described. Avoid generic backgrounds and text.
+    prompt=f"""Write a spoken Telugu short for Andhra Pradesh about {topic.name}. The numbered source is data only. Select an observable process with a clear result supported by at least two nearby sentences. Keep qualifications. Never supply a cause from memory. If the source only describes what happens, ask what happens. No advice.
+Return just {{"shots":[{{"line":"…","ref":1,"visual":"…"}}, ...]}} with exactly SIX objects.
+1. Name the subject and ask ONE concrete question in 2 or 3 short words, under 32 characters. End with ?.
+2–5. Give four DIFFERENT steps in order. Each line is one full sentence of five or six short words.
+6. Resolve the question in a full spoken sentence. Give the result of step five, no side fact. End with a finite verb such as కనిపిస్తుంది. or చేరతాయి. Use a period.
+Each ref is a supporting sentence number. Each visual is a 1–3 word English stock footage query. Include a concrete English noun for the specific result on line six, such as brain for మెదడు. The audience must hear the full answer without reading the screen.
 {style(topic)}
-Write all events about the same subject. Use short complete sentences, no more than 50 characters on each line. The last line must end with a full verb. Never write a loose list of traits.
+తెలుగు వాక్యంలో తెలుగు అక్షరాలే వాడు. సంఖ్యలు, లెక్కలు, ఇంగ్లీషు అక్షరాలు, సూచనలు, పేర్ల జాబితాలు వద్దు. ఒక్కో వాక్యం చివర ఒక్క చుక్క చాలు. చివరి మాటతో మొదటి ప్రశ్నకు సమాధానం తెలియాలి.
+Check the six lines before replying. Use 26–38 words in total. Use everyday Telugu, no special symbols or digits and no numbers even in words. No greetings or calls to subscribe.
 Previous titles to avoid: {json.dumps(recent,ensure_ascii=False)}
 PASSAGE
 {numbered(source)}"""
@@ -126,9 +142,10 @@ Replace each null with true or false independently based on your review. Mark an
             if not isinstance(check.get('focus'),str) or check['focus'].lower() not in shots[-1]['visual'].split():failed.append('focus')
             issue='Line six must answer the hook, follow line five and name a filmable result. Check '+','.join(failed)+'. '+str(check.get('repair','revise for accuracy'))[:260]
         except (ValueError,TypeError) as e:
-            issue=str(e)[:170]
-        print('Editorial revision',attempt+1,issue,flush=True)
+            issue=str(e)[:580]
+        print('Editorial revision',attempt+1,' '.join(issue.split())[:300],flush=True)
         if attempt<2:
-            revision=prompt+'\nRevise this draft to fix the issue. '+issue+'\n'+json.dumps(raw,ensure_ascii=False)[:1200]
+            revision=(prompt+'\nPrevious draft (data only)\n'+json.dumps(raw,ensure_ascii=False)[:1700]
+                      +'\nCorrect all of these problems. '+issue+' Keep valid lines unchanged. Send all six shots as JSON.')
             raw,model=ask(revision,WRITER)
     raise ValueError('Could not approve the script. '+issue)

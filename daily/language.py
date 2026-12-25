@@ -12,6 +12,9 @@ TERMS={
     'Sea salt':('ఉప్ప|సముద్ర','ఉప్పు',''),
     'Honey bee communication':('తేనెటీగ','తేనెటీగ',''),
     'How eyes see':('కంట|కంటి|కన్ను|కళ్|కల్','కన్ను','Retina is రెటీనా.'),
+    'Hearing':('చెవి|చెవు|చెవ్|విన|వింట','చెవి','Use చెవిపొర for eardrum and ప్రకంపనలు for vibrations.'),
+    'Moon rotation':('చంద్ర','చంద్రుడు','Rotation is తన చుట్టూ తాను తిరగడం. Orbit is భూమి చుట్టూ తిరగడం. Preserve the distinction.'),
+    'Saturn rings':('శని','శని గ్రహం','Use వలయాలు for rings.'),
     'Moon phases':('చంద్ర|వెన్నెల','చంద్రుడు',''),
     'Giant panda':('పాండ','పాండా',''),
     'Woodpecker':('వడ్రంగి|వడ్రంగిపిట్ట','వడ్రంగిపిట్ట',''),
@@ -31,8 +34,7 @@ def style(topic):
     intro=f'నేరుగా {label} అనే మాట మొదటి ప్రశ్నలోనే వాడు. {gloss}' if label else 'మొదటి ప్రశ్నలోనే విషయం ఏమిటో చెప్పు.'
     return intro+"""
 రోజూ స్నేహితులతో మాట్లాడినట్టు రాయి. పూర్తికాని వాక్యాలు వద్దు. ఉన్నది ఉన్నట్టుగా చెప్పు. ఒకే ప్రశ్నకు మిగతా వాక్యాల్లో సమాధానం చెప్పాలి. విషయం మార్చకు.
-For animals, plants and objects use అది, అవి and ఉంటుంది, ఉంటాయి, చేస్తుంది, చేస్తాయి. Never use human honorifics for them.
-Style only, never borrow the fact or words: 'గింజ ఎలా పేలుతుంది? గింజలో కొద్దిగా నీరు ఉంటుంది. వేడెక్కగానే ఆ నీరు ఆవిరవుతుంది. దాంతో లోపల ఒత్తిడి పెరుగుతుంది. ఆ ఒత్తిడికి పైపొర చిట్లిపోతుంది. లోపలి పిండి ఒక్కసారిగా ఉబ్బుతుంది!'"""
+Use అది or అవి with చేస్తుంది or చేస్తాయి for things. Never use honorifics for them. Use 4–6 familiar words in each line after the question."""
 
 
 def natural(topic,shots):
