@@ -250,6 +250,19 @@ class Stories(unittest.TestCase):
             language.plan(moon,[spin,'Unrelated passage'])
         self.assertIsNone(language.plan(next(sources.topics('food')),[spin,orbit]))
 
+    def test_stilted_accepted_drafts_must_not_recur(self):
+        good=['శబ్దం ఎలా వినిపిస్తుంది?', 'శబ్ద తరంగాలు చెవిలోకి వెళ్తాయి.', 'ఆ తరంగాలకు చెవిపొర కదులుతుంది.',
+              'లోపల అవి విద్యుత్ సంకేతాలుగా మారుతాయి.', 'ఆ సంకేతాలు మెదడుకు చేరతాయి.', 'మెదడు వాటిని శబ్దంగా గుర్తిస్తుంది.']
+        language.fluency(good)
+        for line in ['అవి ధూళి పరిమాణపు మంచు ధూళి.', 'ధూళి పూత, అంతర్గతంగా మంచు రాళ్లు.', 'ఆ ముక్కలపై దుమ్ము.',
+                     'కొన్ని ముక్కలు ఇల్లు పరిమాణం ఉంటాయి.', 'అది ప్రయాణ సమయం తిరుగు సమయంతో సమానం.']:
+            with self.assertRaises(ValueError):
+                language.fluency(good[:2]+[line]+good[3:])
+        with self.assertRaises(ValueError):
+            language.fluency(good[:1]+['అది భూమి చుట్టూ తిరుగుతుంది.','అది తన అక్షంపై తిరుగుతుంది.']+good[3:])
+        with self.assertRaises(ValueError):
+            editor.spoken('అవి బిలియన్ల చిన్న ముక్కలుగా ఉంటాయి.')
+
     def test_search_idioms_are_normalized_without_changing_the_answer(self):
         self.assertEqual(language.visual_terms("Saturn's rings"),'saturn rings')
         self.assertEqual(language.visual_terms('lunar surface'),'moon surface')

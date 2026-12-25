@@ -1,5 +1,6 @@
 """Subject names, agreement checks and shot anchoring for new Telugu scripts."""
 import re
+from closing import PREDICATE
 
 # Vocabulary only. A source passage must provide the fact and the answer.
 TERMS={
@@ -45,7 +46,23 @@ def style(topic):
         intro+=f' If supported by this passage, open with "{question}" and answer it on the last line. {focus}'
     return intro+"""
 రోజూ స్నేహితులతో మాట్లాడినట్టు రాయి. పూర్తికాని వాక్యాలు వద్దు. ఉన్నది ఉన్నట్టుగా చెప్పు. ఒకే ప్రశ్నకు మిగతా వాక్యాల్లో సమాధానం చెప్పాలి. విషయం మార్చకు.
-Use అది or అవి with చేస్తుంది or చేస్తాయి for things. Never use honorifics for them. Use 4–6 familiar words in each line after the question."""
+వాక్యాలన్నీ అది, అవి అంటూ మొదలుపెట్టకు. పేరు అవసరమైతే నేరుగా వాడు. ఒకే వాక్యంలో ఒకే మాటను మళ్లీ వాడకు. ప్రతి వాక్యానికి సరైన క్రియ ఉండాలి. ఉదాహరణకు 'ఇల్లంత పెద్దగా ఉంటాయి' అని రాయి. 'ఇల్లు పరిమాణం ఉంటాయి' అనకు.
+Use neutral agreement for objects. Use 4–6 familiar words in each line after the question."""
+
+
+def fluency(lines):
+    if sum(s.startswith(('అది ','అవి ')) for s in lines[1:])>1:
+        raise ValueError('Use అది or అవి to open at most one line. Use the actual subject or omit the pronoun.')
+    for index,line in enumerate(lines,1):
+        words=re.findall(r'[ఀ-౿]+',line)
+        repeated={w for w in words if len(w)>=4 and words.count(w)>1}
+        if repeated:
+            raise ValueError(f'Line {index} repeats a word. Express the comparison only once.')
+        if re.search('ఇల్లు పరిమాణం|అది ప్రయాణ|ధూళి పరిమాణపు|అంతర్గతంగా|గుర్తించి వినిపిస్తుంది',line):
+            raise ValueError(f'Line {index} sounds translated. Use an everyday Telugu phrase.')
+        if 1<index<6 and not line.endswith('?') and not (
+                PREDICATE.search(line) or re.search(r'(?:సమానం|ఒక్కటే|ఒకటే|అంతే|తోనే|టాడు|టాం|ఉంటాడు|తుంటాడు|యే)[.!]$',line)):
+            raise ValueError(f'Line {index} needs a complete predicate. Use a simple spoken verb, no noun fragments.')
 
 
 def natural(topic,shots):
@@ -67,6 +84,7 @@ def natural(topic,shots):
         raise ValueError('Unnatural literal translation. Use గురుత్వాకర్షణ and నీటి మట్టం when relevant')
     if any(len(s.split())<3 for s in lines[1:]):
         raise ValueError('Complete each thought after the question in at least three words')
+    fluency(lines)
     if re.search('ఎందుకు|ఎలా',lines[0]) and not any(
         re.search(r'(దాంతో|అందుకే|కాబట్టి|ఎందుకంటే|అలా |అందులో|అప్పుడు|వల్ల|మూలంగా|కనుక|గానే|తోనే|కోసం|తుంది|తాయి|య్యే|ఉంటాయి|చేస్తాయి|తే )',s)
         for s in lines[2:]):
@@ -111,27 +129,27 @@ def anchor(topic,shots):
 PLANS={
     'Moon rotation':(
         ('same hemisphere faces','moon','Ask the short opening question exactly.'),
-        ('complete orbit around Earth','moon earth','Describe the Moon travelling around Earth.'),
-        ('rotates or spins','moon rotation','Describe its spin on its own axis.'),
-        ('same rate.*revolves','moon orbit','Ask how long each of those motions takes, without a number.'),
-        ('rotates or spins.*same','moon earth orbit','Compare the durations. Do not give a day count.'),
-        ('same hemisphere faces','moon near side','Answer what that means for the side we see from Earth. Use మనకు, వైపు and కనిపిస్తుంది.'),
+        ('complete orbit around Earth','moon earth','Start with చంద్రుడు. Describe its path around Earth.'),
+        ('rotates or spins','moon rotation','Start with అదే సమయంలో. Mention spinning on its own axis.'),
+        ('same rate.*revolves','moon orbit','Ask whether the motions take different amounts of time.'),
+        ('rotates or spins.*same','moon earth orbit','Compare the durations using పట్టే సమయం ఒక్కటే. No numbers.'),
+        ('same hemisphere faces','moon near side','Connect the result with అందుకే. State which side we see. End with కనిపిస్తుంది.'),
     ),
     'Hearing':(
         ('hearing depends','human ear','Ask how a sound is heard.'),
         ('sound waves enter','outer ear','Describe waves entering the ear.'),
-        ('eardrum vibrates','eardrum','Explain what vibrates in response.'),
+        ('eardrum vibrates','eardrum','Describe the eardrum vibrating. Stop there. Omit bone count.'),
         ('hearing depends.*electrical signals','inner ear','Summarize the conversion of sound waves to electrical signals inside the ear.'),
         ('auditory nerve.*brain','auditory nerve','Trace the signal along the nerve to the brain.'),
-        ('which turns it into a sound','human brain','Explain how the brain interprets the signal as a sound. Use శబ్దంగా and గుర్తిస్తుంది.'),
+        ('which turns it into a sound','human brain','Use మెదడు as the subject and ఆ సంకేతాన్ని as object. End with శబ్దంగా గుర్తిస్తుంది.'),
     ),
     'Saturn rings':(
         ('chunks of ice and rock','saturn rings','Ask what the rings are made of.'),
-        ('ring particles mostly','saturn rings','Describe the rings as a collection of particles.'),
-        ('dust.sized','ice grains','Describe the tiny grains.'),
-        ('big as a house','ice chunks','Contrast the house-sized pieces with the tiny ones.'),
-        ('chunks of ice and rock.*dust','icy rock dust','Mention surface dust, then lead to the underlying material.'),
-        ('chunks of ice and rock','saturn rings','State what the rings are made of. Mention మంచు and రాళ్లు.'),
+        ('ring particles mostly','saturn rings','Describe the many pieces in the rings. Omit all counts.'),
+        ('dust.sized','ice grains','Compare some grains to dust using దుమ్ము రేణువంత. End with ఉంటాయి.'),
+        ('big as a house','ice chunks','Contrast others using ఇల్లంత పెద్దగా. End with ఉంటాయి.'),
+        ('chunks of ice and rock.*dust','icy rock dust','Describe the dust on the pieces. Use పైన and ఉంటుంది.'),
+        ('chunks of ice and rock','saturn rings','Explain what makes up the rings. Mention మంచు and రాళ్లు. Use a full verb.'),
     ),
 }
 
