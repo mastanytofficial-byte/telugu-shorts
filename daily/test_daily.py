@@ -133,6 +133,19 @@ class Stories(unittest.TestCase):
         with self.assertRaises(ValueError):
             editor.validate({'shots':original},['a','b'],{'recentRuns':[{'script':original[0]['line']}]})
 
+    def test_parallel_arrays_cannot_drop_or_swap_a_line(self):
+        story=rows('food')
+        fields={k+'s':[s[k] for s in story] for k in ('line','ref','visual')}
+        self.assertEqual(editor.unpack(fields),{'shots':story})
+        for k in fields:
+            with self.assertRaises(ValueError):
+                editor.unpack({**fields,k:fields[k][:-1]})
+        with self.assertRaises(ValueError):
+            editor.unpack({**fields,'shots':story})
+        fields['lines'][5]+=' popcorn'
+        with self.assertRaises(ValueError):
+            editor.validate(editor.unpack(fields),['a','b'],{})
+
     def test_writer_repairs_rejected_draft_before_different_review(self):
         topic=next(sources.topics('food'))
         source=['first source sentence','second source sentence']
