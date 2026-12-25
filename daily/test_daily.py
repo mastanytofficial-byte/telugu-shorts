@@ -169,7 +169,7 @@ class Stories(unittest.TestCase):
         wrong={**ok,'connected':False,'repair':'No issues'}
         rejected={**wrong,'repair':'The ending adds an unrelated detail.'}
         def run():
-            return editor.review(shots,'source',topic,[],'writer')
+            return editor.review(shots,['first source','second source'],topic,[],'writer')
         with patch('editor.ask',side_effect=[(wrong,'reader'),(ok,'reader')]) as ask:
             self.assertEqual(run(),(ok,'reader'))
             self.assertEqual(ask.call_count,2)
@@ -240,6 +240,15 @@ class Stories(unittest.TestCase):
         self.assertEqual(len(sources.evidence(sources.extract(sample,True),ear)),3)
         with self.assertRaises(ValueError):
             sources.extract('<nav>'+sample+'</nav>',True)
+
+    def test_planned_steps_match_live_text_even_after_reordering(self):
+        moon=next(t for t in sources.topics('earth_space') if t.name=='Moon rotation')
+        spin='The Moon is rotating at the same rate that it revolves. The same hemisphere faces us.'
+        orbit='It makes a complete orbit around Earth and rotates or spins in the same time.'
+        self.assertEqual([s['ref'] for s in language.plan(moon,[orbit,spin])],[2,1,1,2,1,2])
+        with self.assertRaises(ValueError):
+            language.plan(moon,[spin,'Unrelated passage'])
+        self.assertIsNone(language.plan(next(sources.topics('food')),[spin,orbit]))
 
     def test_search_idioms_are_normalized_without_changing_the_answer(self):
         self.assertEqual(language.visual_terms("Saturn's rings"),'saturn rings')

@@ -31,8 +31,8 @@ TERMS={
 # Editorial direction, not a script. Never insert an answer or change spoken
 # wording after the source and language review.
 BRIEFS={
-    'Moon rotation':('మనం చంద్రుడి ఏ వైపు చూస్తాం?', 'Distinguish spin and orbit. Tie their timing to the side toward us. Keep any qualifier. No lunar phases.'),
-    'Saturn rings':('శని వలయాల్లో ఏముంది?', 'Focus on what the rings consist of. Explain the range of sizes, then give the material in the final answer. Do not invent an origin.'),
+    'Moon rotation':('చంద్రుడి ఒకే వైపు ఎందుకు?', 'Distinguish spin and orbit. Tie their timing to the side toward us. Keep any qualifier. No lunar phases.'),
+    'Saturn rings':('శని వలయాలు దేనితో ఏర్పడ్డాయి?', 'Focus on what the rings consist of. Explain the range of sizes, then give the material in the final answer. Do not invent an origin.'),
     'Hearing':('శబ్దం ఎలా వినిపిస్తుంది?', 'Follow the sound from the ear to the brain. End where the signal becomes recognizable sound.'),
 }
 
@@ -55,7 +55,7 @@ def natural(topic,shots):
         root,label,_=TERMS[topic.name]
         if not re.search(root,lines[0]):
             raise ValueError('Name the subject in the opening. Use '+label)
-    if len(lines[0])<13 or not re.search(r'(ఎం|ఎల|ఏ|ెందు|ెక్కడ|ెంత|ఎక్క|ఎవ|ఎపు|ఎన్న|ఎంత|ఎటు|నా\?|దా\?|మా\?|లా\?|వా\?|ఆ\?|తాయా\?|టా\?|ా\?)',lines[0]):
+    if len(lines[0])<13 or not re.search(r'(ఎం|ఎల|ఏ|దేని|ఎదీ|ెందు|ెక్కడ|ెంత|ఎక్క|ఎవ|ఎపు|ఎన్న|ఎంత|ఎటు|నా\?|దా\?|మా\?|లా\?|వా\?|ఆ\?|తాయా\?|టా\?|ా\?)',lines[0]):
         raise ValueError('Use a specific question with a subject, for example "ఏనుగు ఎలా వింటుంది?"')
     if topic.category in ('animal','ocean','food','earth_space','mindblowing'):
         if re.search(r'(?:తారు|స్తారు|న్నారు|కుంటారు|చారు|వారు|వాళ్లు)[.?!, ]',text):
@@ -104,3 +104,44 @@ def anchor(topic,shots):
         while len(query)>45:query=query.rsplit(' ',1)[0]
         result.append(dict(s,visual=query))
     return result
+
+
+# Source anchors, search terms and the purpose of each sentence. The spoken
+# lines still come from the writer and require a different model's review.
+PLANS={
+    'Moon rotation':(
+        ('same hemisphere faces','moon','Ask the short opening question exactly.'),
+        ('complete orbit around Earth','moon earth','Describe the Moon travelling around Earth.'),
+        ('rotates or spins','moon rotation','Describe its spin on its own axis.'),
+        ('same rate.*revolves','moon orbit','Ask how long each of those motions takes, without a number.'),
+        ('rotates or spins.*same','moon earth orbit','Compare the durations. Do not give a day count.'),
+        ('same hemisphere faces','moon near side','Answer what that means for the side we see from Earth. Use మనకు, వైపు and కనిపిస్తుంది.'),
+    ),
+    'Hearing':(
+        ('hearing depends','human ear','Ask how a sound is heard.'),
+        ('sound waves enter','outer ear','Describe waves entering the ear.'),
+        ('eardrum vibrates','eardrum','Explain what vibrates in response.'),
+        ('hearing depends.*electrical signals','inner ear','Summarize the conversion of sound waves to electrical signals inside the ear.'),
+        ('auditory nerve.*brain','auditory nerve','Trace the signal along the nerve to the brain.'),
+        ('which turns it into a sound','human brain','Explain how the brain interprets the signal as a sound. Use శబ్దంగా and గుర్తిస్తుంది.'),
+    ),
+    'Saturn rings':(
+        ('chunks of ice and rock','saturn rings','Ask what the rings are made of.'),
+        ('ring particles mostly','saturn rings','Describe the rings as a collection of particles.'),
+        ('dust.sized','ice grains','Describe the tiny grains.'),
+        ('big as a house','ice chunks','Contrast the house-sized pieces with the tiny ones.'),
+        ('chunks of ice and rock.*dust','icy rock dust','Mention surface dust, then lead to the underlying material.'),
+        ('chunks of ice and rock','saturn rings','State what the rings are made of. Mention మంచు and రాళ్లు.'),
+    ),
+}
+
+
+def plan(topic,source):
+    if topic.name not in PLANS:return None
+    rows=[]
+    for pattern,visual,aim in PLANS[topic.name]:
+        ref=next((i for i,s in enumerate(source,1) if re.search(pattern,s,re.I)),None)
+        if not ref:raise ValueError('Missing live source for step '+str(len(rows)+1))
+        rows.append(dict(ref=ref,visual=visual,aim=aim))
+    if len({s['ref'] for s in rows})<2:raise ValueError('Need distinct source claims')
+    return rows

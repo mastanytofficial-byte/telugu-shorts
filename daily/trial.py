@@ -1,4 +1,4 @@
-"""Exercise the actual free-form route without rendering or approving a new story."""
+"""Exercise the guided live writing route without rendering or approving a new story."""
 import json
 import prepare
 from sources import topics,read,evidence,digest
