@@ -34,7 +34,7 @@ def candidate(topic,state,history,tmp,output,*,example=False):
         selected=fragments
         info=bind(topic,selected)
     else:
-        selected=evidence(fragments)
+        selected=evidence(fragments,topic)
         info=compose(topic,selected,state)
     shots=info['shots']
     print('DIALOGUE',' '.join(s['line'] for s in shots),flush=True)

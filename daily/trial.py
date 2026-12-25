@@ -15,7 +15,8 @@ def trial(state):
     for name in subjects:
         topic=available[name]
         try:
-            selected=evidence([line for line in read(topic) if digest(line) not in past])
+            selected=evidence([line for line in read(topic) if digest(line) not in past],topic)
+            print('EVIDENCE',name,len(selected),'sentences')
             if len(selected)<2:raise ValueError('No new passage')
             candidate=compose(topic,selected,state)
             if candidate['writer']==candidate['reviewer']:
@@ -38,4 +39,4 @@ def trial(state):
 
 if __name__=='__main__':
     if not trial(json.loads((prepare.ROOT/'state.json').read_bytes())):
-        print('::warning::No free-form draft passed. All free-form drafts remain on editorial hold.')
+        raise SystemExit('No fresh draft passed the writing checks. All drafts remain on editorial hold.')

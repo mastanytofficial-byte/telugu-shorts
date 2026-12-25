@@ -206,6 +206,31 @@ class Stories(unittest.TestCase):
         sentences=['The genus was first described in 1911.']*8+['The small animal floats because it stores air.']*7
         self.assertEqual(sources.evidence(sentences),sentences[-7:])
 
+    def test_source_section_and_complete_steps_are_required(self):
+        moon=next(t for t in sources.topics('earth_space') if t.name=='Moon rotation')
+        focused=['The Moon is rotating at the same rate that it revolves around Earth.',
+                 'The Moon makes a complete orbit and rotates in the same time.']
+        unrelated=['An unrelated paragraph because the article also covers many other events.']*12
+        self.assertEqual(sources.evidence(unrelated+focused,moon),focused)
+        with self.assertRaises(ValueError):
+            sources.evidence(unrelated+focused[:1],moon)
+        ear=next(t for t in sources.topics('human_body') if t.name=='Hearing')
+        sample='<ol><li>Sound waves are carried through the narrow canal inside the ear.</li><li>The eardrum vibrates as these waves pass through the channel.</li><li>The auditory nerve carries the electrical signal to the brain.</li></ol>'
+        self.assertEqual(len(sources.evidence(sources.extract(sample,True),ear)),3)
+        with self.assertRaises(ValueError):
+            sources.extract('<nav>'+sample+'</nav>',True)
+
+    def test_search_idioms_are_normalized_without_changing_the_answer(self):
+        self.assertEqual(language.visual_terms("Saturn's rings"),'saturn rings')
+        self.assertEqual(language.visual_terms('lunar surface'),'moon surface')
+        for term in ['https://bad.example','unrelated/clip','moon 123','moon; echo','']:
+            with self.assertRaises(ValueError):
+                language.visual_terms(term)
+        shots=rows('earth_space')
+        shots[-1].update(line='చంద్రుడి ఒకే వైపు మనకు కనిపిస్తుంది.',visual='night sky')
+        with self.assertRaisesRegex(ValueError,'moon'):
+            closing.check(shots)
+
     def test_rotation_is_fresh_even_for_named_demonstrations(self):
         with patch('prepare.queue',return_value=[next(sources.topics('food'))]),patch('prepare.candidate') as produce:
             with tempfile.TemporaryDirectory() as tmp:

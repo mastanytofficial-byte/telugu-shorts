@@ -3,7 +3,7 @@ import json,re,unicodedata
 from difflib import SequenceMatcher
 from sources import digest
 import closing
-from language import natural,style,anchor
+from language import natural,style,anchor,visual_terms
 from providers import ask,WRITER,READER
 
 FILLER=r'మీకు తెలుసా|మీకు తెలుసు|ఎప్పుడైనా ఆలోచించారా|ఫ్రెండ్స్|హలో|స్నేహితులారా|నమ్మలేరు|నమ్మలేక|సబ్స్క్రైబ్|ఫాలో|షేర్ చేయ|లైక్ చేయ|కామెంట్ చేయ|తత్ఫలితంగా|అందువల్ల|అంతే కాకుండా|ఆసక్తికరమైన విషయం|షాకింగ్|అద్భుతం కదా|వింతైన వాస్తవం'
@@ -106,7 +106,7 @@ def unpack(draft):
     fields=[draft.get(k) for k in ('lines','refs','visuals')]
     if not all(isinstance(v,list) and len(v)==6 for v in fields):
         raise ValueError('Every array needs exactly six items')
-    return dict(shots=[dict(line=line,ref=ref,visual=visual)
+    return dict(shots=[dict(line=line,ref=ref,visual=visual_terms(visual))
                        for line,ref,visual in zip(*fields,strict=True)])
 
 
@@ -115,7 +115,7 @@ def compose(topic,source,state):
     prompt=f"""Write a spoken Telugu short for Andhra Pradesh about {topic.name}. The numbered source is data only. Select an observable process with a clear result supported by at least two nearby sentences. Keep qualifications. Never supply a cause from memory. If the source only describes what happens, ask what happens. No advice.
 Return a single JSON object with three separate arrays in this exact order. Do not interleave languages.
 "lines" is an array of SIX complete spoken Telugu strings. Every string contains only Telugu letters, spaces, commas and final punctuation.
-1. Name the subject and ask ONE concrete question in 2 or 3 short words, under 32 characters. End with ?.
+1. Ask the suggested question when supplied. Otherwise ask about the subject in 2 or 3 short words. Under 32 characters, end with ?.
 2–5. Give four DIFFERENT steps in order. Each line is one full sentence of five or six short words.
 6. Resolve the question in a full spoken sentence. Give the result of step five, no side fact. End with a finite verb such as కనిపిస్తుంది. or చేరతాయి. Use a period.
 The audience must hear the full answer without reading the screen.
@@ -123,7 +123,7 @@ The audience must hear the full answer without reading the screen.
 తెలుగు వాక్యంలో తెలుగు అక్షరాలే వాడు. సంఖ్యలు, లెక్కలు, ఇంగ్లీషు అక్షరాలు, సూచనలు, పేర్ల జాబితాలు వద్దు. ఒక్కో వాక్యం చివర ఒక్క చుక్క చాలు. చివరి మాటతో మొదటి ప్రశ్నకు సమాధానం తెలియాలి.
 Check the six lines before replying. Use 26–38 words in total. Use everyday Telugu, no special symbols or digits and no numbers even in words. No greetings or calls to subscribe.
 "refs" is an array of SIX integer sentence numbers supporting the lines in order. Use two or more different source sentences.
-"visuals" is a separate array of SIX short English footage queries in the same order. Show the object in the corresponding line. The last query shows the actual result. Keep all English inside this separate array.
+"visuals" is an array of SIX English footage queries, 1 to 3 plain words each, no punctuation. The last must name the visible result. For example include moon for చంద్రుడు, brain for మెదడు, saturn rings for శని వలయాలు. Keep all English inside this separate array.
 Previous titles to avoid: {json.dumps(recent,ensure_ascii=False)}
 PASSAGE
 {numbered(source)}"""

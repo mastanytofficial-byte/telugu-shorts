@@ -51,6 +51,11 @@ jobs:
           .venv/bin/python -m unittest discover -s daily -v
       - name: Test sources in all ten categories
         run: .venv/bin/python -u daily/sources.py
+      - name: Exercise a new Telugu script against live evidence without recording or publishing it
+        if: success()
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: .venv/bin/python -u daily/trial.py
       - name: Generate samples using the daily pipeline
         if: steps.scope.outputs.render == 'yes'
         env:
@@ -62,11 +67,6 @@ jobs:
           npm start -- --preview human_body ocean animal food || rc=1
           npm start -- --preview animal ocean --fresh || rc=1
           exit "$rc"
-      - name: Exercise a new Telugu script against live evidence without recording or publishing it
-        if: success()
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: .venv/bin/python -u daily/trial.py
       - name: Verify no state changes
         if: always()
         run: git diff --exit-code -- state.json last-article.json

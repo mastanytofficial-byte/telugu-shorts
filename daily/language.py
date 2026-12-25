@@ -12,7 +12,7 @@ TERMS={
     'Sea salt':('ఉప్ప|సముద్ర','ఉప్పు',''),
     'Honey bee communication':('తేనెటీగ','తేనెటీగ',''),
     'How eyes see':('కంట|కంటి|కన్ను|కళ్|కల్','కన్ను','Retina is రెటీనా.'),
-    'Hearing':('చెవి|చెవు|చెవ్|విన|వింట','చెవి','Use చెవిపొర for eardrum and ప్రకంపనలు for vibrations.'),
+    'Hearing':('చెవి|చెవు|చెవ్|విన|వింట|శబ్ద','శబ్దం','Use చెవిపొర for eardrum and ప్రకంపనలు for vibrations.'),
     'Moon rotation':('చంద్ర','చంద్రుడు','Rotation is తన చుట్టూ తాను తిరగడం. Orbit is భూమి చుట్టూ తిరగడం. Preserve the distinction.'),
     'Saturn rings':('శని','శని గ్రహం','Use వలయాలు for rings.'),
     'Moon phases':('చంద్ర|వెన్నెల','చంద్రుడు',''),
@@ -28,10 +28,21 @@ TERMS={
     'Taj Mahal':('తాజ్','తాజ్‌మహల్',''),
 }
 
+# Editorial direction, not a script. Never insert an answer or change spoken
+# wording after the source and language review.
+BRIEFS={
+    'Moon rotation':('మనం చంద్రుడి ఏ వైపు చూస్తాం?', 'Distinguish spin and orbit. Tie their timing to the side toward us. Keep any qualifier. No lunar phases.'),
+    'Saturn rings':('శని వలయాల్లో ఏముంది?', 'Focus on what the rings consist of. Explain the range of sizes, then give the material in the final answer. Do not invent an origin.'),
+    'Hearing':('శబ్దం ఎలా వినిపిస్తుంది?', 'Follow the sound from the ear to the brain. End where the signal becomes recognizable sound.'),
+}
+
 
 def style(topic):
     root,label,gloss=TERMS.get(topic.name,('','',''))
     intro=f'నేరుగా {label} అనే మాట మొదటి ప్రశ్నలోనే వాడు. {gloss}' if label else 'మొదటి ప్రశ్నలోనే విషయం ఏమిటో చెప్పు.'
+    if topic.name in BRIEFS:
+        question,focus=BRIEFS[topic.name]
+        intro+=f' If supported by this passage, open with "{question}" and answer it on the last line. {focus}'
     return intro+"""
 రోజూ స్నేహితులతో మాట్లాడినట్టు రాయి. పూర్తికాని వాక్యాలు వద్దు. ఉన్నది ఉన్నట్టుగా చెప్పు. ఒకే ప్రశ్నకు మిగతా వాక్యాల్లో సమాధానం చెప్పాలి. విషయం మార్చకు.
 Use అది or అవి with చేస్తుంది or చేస్తాయి for things. Never use honorifics for them. Use 4–6 familiar words in each line after the question."""
@@ -44,7 +55,7 @@ def natural(topic,shots):
         root,label,_=TERMS[topic.name]
         if not re.search(root,lines[0]):
             raise ValueError('Name the subject in the opening. Use '+label)
-    if len(lines[0])<13 or not re.search(r'(ఎం|ఎల|ఏ|ఎక్క|ఎవ|ఎపు|ఎన్న|ఎంత|ఎటు|నా\?|దా\?|మా\?|లా\?|వా\?|ఆ\?|తాయా\?|టా\?|ా\?)',lines[0]):
+    if len(lines[0])<13 or not re.search(r'(ఎం|ఎల|ఏ|ెందు|ెక్కడ|ెంత|ఎక్క|ఎవ|ఎపు|ఎన్న|ఎంత|ఎటు|నా\?|దా\?|మా\?|లా\?|వా\?|ఆ\?|తాయా\?|టా\?|ా\?)',lines[0]):
         raise ValueError('Use a specific question with a subject, for example "ఏనుగు ఎలా వింటుంది?"')
     if topic.category in ('animal','ocean','food','earth_space','mindblowing'):
         if re.search(r'(?:తారు|స్తారు|న్నారు|కుంటారు|చారు|వారు|వాళ్లు)[.?!, ]',text):
@@ -62,6 +73,19 @@ def natural(topic,shots):
         raise ValueError('Explain how the answer follows from the observation')
     if lines[-1].endswith((',', 'గా.', 'కి.', 'లో.', 'తో.', 'లా.')):
         raise ValueError('Finish the last sentence with a clear answer and verb')
+
+
+def visual_terms(query):
+    # Convert search phrasing, never narration. The independent reader checks
+    # the normalized query and the editor still sees the original sentence.
+    if not isinstance(query,str) or re.search(r'[^a-zA-Z ,’\x27-]',query):
+        raise ValueError('Visual queries must contain English words only')
+    plain=re.sub(r"[’']s\b",'',query.casefold())
+    plain=re.sub(r'\blunar\b','moon',plain)
+    words=' '.join(plain.replace(',',' ').split())
+    if not re.fullmatch('[a-z][a-z -]{1,44}',words) or len(words.split())>5:
+        raise ValueError('Limit each visual query to one to three concrete English words')
+    return words
 
 
 def anchor(topic,shots):

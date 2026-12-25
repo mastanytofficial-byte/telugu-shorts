@@ -11,13 +11,14 @@ FRAGMENT=re.compile(r'(?:వరకు|మాత్రమే|ఉంటే|అయ�
 ADDITION=re.compile(r'^(?:మరో |ఇంకో |అంతేకా|ఇంకా ఓ |అదే కాక|పైగా |అలాగే |ఇక )|నుంచి కూడా ')
 # When the result has a different visible subject, never search only for the hook.
 OBJECTS=(
-    (r'మెదడ',r'\bbrain\b'),
-    (r'సముద్ర',r'\b(?:ocean|sea|estuary|delta)\b'),
-    (r'పాప్‌కార్న్',r'\bpopcorn\b'),
-    (r'తేనెటీగ',r'\b(?:honey)?bees?\b'),
-    (r'రెటీనా',r'\b(?:retina|eye)\b'),
-    (r'చంద్రు',r'\bmoon\b'),
-    (r'మంచుముక్క',r'\bice\b'),
+    (r'మెదడ','brain',r'\bbrain\b'),
+    (r'సముద్ర','ocean',r'\b(?:ocean|sea|estuary|delta)\b'),
+    (r'పాప్‌కార్న్','popcorn',r'\bpopcorn\b'),
+    (r'తేనెటీగ','honeybee',r'\b(?:honey)?bees?\b'),
+    (r'రెటీనా','retina',r'\b(?:retina|eye)\b'),
+    (r'చంద్రు','moon',r'\bmoon\b'),
+    (r'శని.*వలయ','saturn rings',r'\bsaturn\b.*\brings?\b'),
+    (r'మంచుముక్క','ice',r'\bice\b'),
 )
 GENERIC={'background','abstract','nature','scene','footage','beautiful','video','detail',
          'animation','photo','image','view','close','closeup','macro','object','landscape','generic'}
@@ -34,9 +35,9 @@ def check(shots):
     visual=last['visual'].lower()
     if not set(visual.split())-GENERIC:
         raise ValueError('Show the specific object or result in the final sentence')
-    for term,visible in OBJECTS:
+    for term,cue,visible in OBJECTS:
         if re.search(term,line) and not re.search(visible,visual):
-            raise ValueError('The final shot must show the named result. Choose a specific matching visual.')
+            raise ValueError('In visuals[5] name the visible result. Include the English search term '+cue+'. Keep spoken lines Telugu.')
     return dict(question=shots[0]['line'],answer=line,visual=last['visual'],ref=last['ref'])
 
 

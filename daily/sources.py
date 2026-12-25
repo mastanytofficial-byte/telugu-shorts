@@ -92,7 +92,20 @@ def queue(state, category, seed):
     return sorted(rotated,key=lambda t: (t.url not in LABELS,'wikipedia.org' in t.url))
 
 
-def evidence(lines):
+def evidence(lines,topic=None):
+    # Large reference pages cover many unrelated subjects. When the catalogue
+    # specifies a subtopic, take the relevant section and keep source order.
+    # Match live text only. A changed article must not trigger a guessed answer.
+    sections={
+        'Moon rotation':r'(?:[Rr]otat\w+.*(?:same rate|revolves|[Ee]arth)|[Mm]oon makes a complete orbit.*rotates|same hemisphere faces)',
+        'Saturn rings':r"(?i)(?:rings are thought|chunks of ice and rock|ring particles|few particles are|each ring orbits)",
+        'Hearing':r'(?i)(?:sound waves|eardrum vibrates|amplify.*vibrations|vibrations cause|hair cells move|channels.*open up|electrical signal|auditory nerve)',
+    }
+    if topic and topic.name in sections:
+        matches=[s for s in lines if re.search(sections[topic.name],s)]
+        if len(matches)<2:
+            raise ValueError('Missing source section for '+topic.name)
+        return matches if len(matches)<=9 else matches[:4]+matches[-5:]
     # A compact, connected passage usually explains more than a page introduction.
     # Prefer a process with a reason and an observable result. Keep source order.
     def score(sentence):
@@ -106,20 +119,24 @@ def evidence(lines):
 
 
 class Article(HTMLParser):
-    def __init__(self):
+    def __init__(self,include_steps=False):
         super().__init__()
+        self.include_steps=include_steps
+        self.ordered=0
         self.paras=[]
         self.buf=None
         self.ignore=0
     def handle_starttag(self,tag,attrs):
         if tag in ('nav','footer','script','style','sup','noscript','aside'):
             self.ignore+=1
-        if tag=='p' and not self.ignore:
+        if tag=='ol':self.ordered+=1
+        if (tag=='p' or (self.include_steps and self.ordered and tag=='li')) and not self.ignore:
             self.buf=[]
     def handle_endtag(self,tag):
         if tag in ('nav','footer','script','style','sup','noscript','aside'):
             self.ignore=max(0,self.ignore-1)
-        if tag=='p' and self.buf is not None:
+        if tag=='ol':self.ordered=max(0,self.ordered-1)
+        if (tag=='p' or (self.include_steps and self.ordered and tag=='li')) and self.buf is not None:
             self.paras.append(' '.join(''.join(self.buf).split()))
             self.buf=None
     def handle_data(self,text):
@@ -127,8 +144,8 @@ class Article(HTMLParser):
             self.buf.append(text)
 
 
-def extract(doc):
-    parser=Article()
+def extract(doc,include_steps=False):
+    parser=Article(include_steps)
     parser.feed(doc)
     text=' '.join(dict.fromkeys(p for p in parser.paras if len(p)>54 and
         not re.search(r'offici[a]l website|\.gov\b|\.mil\b|cookie|privacy|sign up|your browser|javascript|an official website|https?://|subscri|email address|copyright|\.gov means|share sensitive|secure websites|was last edited|page you are looking for|you do not have permission',p,re.I)))
@@ -149,7 +166,7 @@ def read(topic):
         if dest.scheme!='https' or dest.hostname!=urlparse(topic.url).hostname:
             raise ValueError('Source moved to another site')
         doc=r.read(2_400_000).decode('utf-8','replace')
-        return fields(topic.url,doc) if topic.url in LABELS else extract(doc)
+        return fields(topic.url,doc) if topic.url in LABELS else extract(doc,include_steps=topic.name=='Hearing')
 
 
 def digest(text):
