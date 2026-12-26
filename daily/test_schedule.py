@@ -6,7 +6,7 @@ from unittest.mock import patch
 from PIL import Image
 
 import prepare
-import cut,inspect_cut,schedule,sources
+import cut,inspect_cut,schedule,sources,footage
 from editions import EDITIONS
 from measurements import LABELS
 
@@ -75,6 +75,24 @@ class Schedule(unittest.TestCase):
         with self.assertRaises(ValueError):inspect_cut.alignment(shots,' '.join(lines).rsplit(' ',1)[0])
         self.assertEqual(inspect_cut.spoken_key('12'),inspect_cut.spoken_key('పన్నెండు'))
 
+    def test_split_readback_covers_the_entire_original_cut(self):
+        shots=story()
+        spans=[(None,i*75,(i+1)*75) for i in range(6)]
+        text=[' '.join(s['line'] for s in group) for group in (shots[:3],shots[3:])]
+        with patch('inspect_cut.transcribe',side_effect=text) as listen:
+            self.assertEqual(inspect_cut.readback('cut',spans,shots)['overall'],1)
+            self.assertEqual([x.args for x in listen.call_args_list],[('cut',0,225),('cut',225,450)])
+        with patch('inspect_cut.transcribe',side_effect=[text[0],'']):
+            with self.assertRaises(ValueError):inspect_cut.readback('cut',spans,shots)
+
+    def test_ice_and_eye_queries_reject_misleading_stock(self):
+        for cue,slug in [('ice floating in water','drinks-bar-20350304'),('ice floating in water','ice-cubes-in-empty-glass'),
+                         ('ice water','a-person-pouring-red-liquid-in-the-glass'),('iris eye','a-person-crying'),
+                         ('human eye','cat-with-yellow-eyes')]:
+            self.assertFalse(footage.depicts({'visual':cue},slug))
+        self.assertTrue(footage.depicts({'visual':'ice floating in water'},'icebergs-floating-in-the-sea'))
+        self.assertTrue(footage.depicts({'visual':'iris eye'},'close-up-of-eye'))
+
     def test_burned_caption_must_match_exact_cue(self):
         im=Image.new('RGB',(cut.W,cut.H),'#c0c0c0')
         a,b=(cut.Cue('line6',s['line'],s['line']) for s in story()[-2:])
@@ -89,7 +107,7 @@ class Schedule(unittest.TestCase):
                       facts=True,natural_telugu=True,safe=True,complete_answer=True)
         inspect_cut.check_review(evidence,line)
         for k,v in [('pictures',[]),('matches',[True]*5),('matches',[True]*5+[False]),('facts',1),
-                    ('natural_telugu','yes'),('answer',story()[1]['line']),('safe',None),
+                    ('natural_telugu','yes'),('answer',story()[1]['line']),('answer',' '.join(line.split()[:2])),('safe',None),
                     ('issue','wrong subject'),('complete_answer',False)]:
             with self.assertRaises(ValueError):inspect_cut.check_review({**evidence,k:v},line)
 

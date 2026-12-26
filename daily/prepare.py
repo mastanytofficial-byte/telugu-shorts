@@ -76,8 +76,7 @@ def candidate(topic,state,history,tmp,output,*,example=False,scheduled_state=Non
         import inspect_cut
         movie=tmp/'short.mp4'
         captions,sheet=inspect_cut.inspect_frames(movie,spans)
-        heard=inspect_cut.transcribe(movie)
-        speech=inspect_cut.alignment(shots,heard)
+        speech=inspect_cut.readback(movie,spans,shots)
         verdict=inspect_cut.visual_review(topic,info,selected,sheet)
         info.update(audit=dict(captions=captions,speech=speech,editor=verdict),requires_editor=False)
         if json.loads(state_file.read_bytes())!=state:raise ValueError('History changed during review')

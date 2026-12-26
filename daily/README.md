@@ -1,48 +1,39 @@
-# Factverse Telugu daily previews
+# Factverse Telugu daily shorts
 
-This branch is for review. The Node entry point accepts only previews. It never constructs a YouTube client. The separate read-only workflow runs on changes to the test branch and checks that both history files stay untouched. The main workflow remains separate. Do not deploy this branch as a replacement for the current schedule. Enabling a live channel needs a separately reviewed integration.
+The daily workflow on main runs at 07:30 and 14:30 UTC (13:00 and 20:00 IST). A manual run of that workflow on main can also publish. A push, a test branch run and an attempt to rerun an old job cannot publish. The npm entry point only creates previews.
 
-## What to watch
+## From article to YouTube
 
-Use the MP4 on its own. The Telugu text is already visible. Each sample directory also contains the cover, a verbatim SRT and a review report. The report identifies the source URL, sentence digests, shot timing, stock credits, models, clip scores, mix levels and file hashes. The video is a 720 × 1280 H.264 short with AAC audio. GitHub Actions retains preview artifacts for five days. Readers of the public repository may have access to them.
+1. Read the current rotation, recent scripts, sources, media IDs and unresolved submissions. Start with the due category. If a candidate fails, try other eligible topics within the time and request limits. The ten categories are mindblowing, psychology, earth_space, animal, money, history, human_body, technology, food and ocean.
+2. Fetch an article from the catalogue. Each story uses one live article. Check at least two separate source passages or structured fields. Previously reviewed Telugu sequences require their corresponding passages to match again. Measurement stories recalculate the units, illustrations and narration from the same inputs. Other scripts require a separate reading with six translations and a quoted answer. Never transfer a preview approval into a scheduled run.
+3. Record six complete Telugu lines. Align captions and cuts to the speech. Rank Pexels clips with a pinned local visual model, check three decoded frames per shot and replace mismatched clips where possible. The final picture must match the answer directly. Decode the MP4 to check its timeline, motion, contrast, loudness, peak, each original voice segment, the last 440 ms of speech and a 0.60–1.02 second hold.
+4. Compare the actual caption pixels against the shaped Telugu text for all six shots and at the last frame. Groq receives the final audio for Telugu transcription and a contact sheet with all six shots and three extra moments from the ending with the script and corresponding evidence for a separate review. Check the transcription in order, including the final word. A rejection, missing check or unavailable required service prevents release of that candidate. Automated checks can miss a subtle translation, pronunciation or source error and can also reject valid footage.
+5. Validate the report, media hashes, subtitle times, run, commit and channel history. Pass the report digest to an isolated publishing step. That step receives the YouTube credentials and checks the same files again. No other production step needs them.
+6. Push a reservation under daily-pending before one YouTube insert. Save a confirmed video ID, source, script, media and check results to state.json and retire that reservation together. A custom thumbnail failure after confirmation does not cause another upload. The legacy last-article.json is preserved. The current source is in the description and the corresponding recentRuns entry.
 
-- `npm start -- --preview next` reads the current rotation and generates a new story from live evidence, trying other topics if checks fail.
-- `npm start -- --preview animal --fresh` builds a new story on an unused subject in that category. This mode excludes the named regression examples.
-- `npm start -- --preview ocean food animal human_body` uses fixed Telugu regression scripts tied to live sources. These let an editor compare the same pronunciation, clips and timings across revisions. None is a fallback for failed writing. The illustrated inserts depend on a matching script.
-- `factverse/` also contains separately designed comparison animations, including the Jupiter width example. Those use their own art, measurements and reviewed readings.
+## When a job stops
 
-The supported rotation is mindblowing, psychology, earth_space, animal, money, history, human_body, technology, food and ocean.
+- If no candidate passed, inspect the HELD lines. A later run can try another topic. There is no upload of an older render and no automatic switch to the old generator.
+- If a submission is uncertain, the reservation excludes the affected topic, source and clips across runners. Compare the logged ID, time and title with YouTube Studio before reconciling. If the video exists, record the confirmed release in history and remove its reservation in one commit. If the request definitively never created a video, remove only its reservation. Never retry an ambiguous insert.
+- Git retries are confined to saving the result. A newer head at reservation time blocks submission. A subsequent scheduled job reads the latest main history.
 
-## Review process
+## Rehearsals
 
-1. Choose a subject while checking recent topics and sources. Read an approved URL, remove used evidence and select a connected passage. The catalogue includes public agencies, universities and general reference articles. Each new story uses one article. Multiple sentence references do not count as independent sources.
-2. Ask the writer for a question, a visible explanation and an answer in spoken Telugu. Validate the six short lines, source links, repetition and layout. A different model translates the actual lines back to English and identifies the answer in the script while checking support, clarity, safety and originality. New stock queries must include the topic and match its visual features. Failed checks lead to bounded revisions or a different topic.
-3. Find six different Pexels clips and rank their frames using a locally running, hash-checked CLIP model. Exclude previously recorded media. Recheck the visible area of three frames in every encoded shot. Replace broken, static or mismatched shots when alternatives are available.
-4. Build the timeline from actual speech samples. Fit captions through Telugu font shaping, place them above the bottom controls, and lower the original music behind speech. Check the decoded video, loudness, peak, each speech segment and all caption timestamps.
-5. A separate Node check validates the files against the report, run and history. Tests simulate submissions in temporary directories. A missing or failed check leaves no new approved report for that story.
+The read-only test branch workflow checks all ten source bindings and runs the same producer twice on isolated history. It uses local Git remotes and a fake YouTube client to exercise reservation, file tampering, duplicates, exactly one insert per short and history updates. The short, SRT, cover and report are retained in the public test workflow for five days. A rehearsal does not verify a live YouTube response.
 
-The three guided tests cover Moon rotation, hearing and Saturn’s rings. The Telugu wording is drawn from reviewed options, with search terms and a required passage for each shot. No free-form script automatically switches to one of these. A separate model evaluates each chosen line beside its actual evidence. The tests report how many reached editorial review. A run with no passing draft fails. A guided pass does not establish free-form writing quality or a successful render. Editing the writing logic reruns these checks, the unit tests and ten live sources. Renderer changes trigger the six full previews.
-
-Fresh free-form scripts carry a mandatory editorial hold in the test harness. Numeric profiles use measurement checks and all output on the branch is preview-only. Automated review can miss a subtle mistranslation or an inaccurate article. Visual similarity tests do not prove that a specific action occurred. Check the pronunciation, conclusion, image sequence and any qualifiers before considering activation.
-
-## Ending checks in version 5
-
-The opening must be a question. The final line must complete the thought with a spoken predicate. For generated stories the independent reviewer must quote the answer from line six, check its connection with the previous line and identify the visible result. A measured story is rebuilt from its original units before recording.
-
-All three sampled frames of the last shot must match its own cue. The wider subject cannot rescue that shot. Specific ambiguous scenes also require matching stock descriptions. The audio check compares the final 440 ms of voiced sound with the approved narration and requires 0.60–1.02 seconds of room after it. This detects an audio cut during mixing, but does not establish that a speech provider pronounced the last word correctly. Keep the separate listening check.
-
-## Running checks on Ubuntu
-
-Install Node.js 20 and run from the repository root. The install script uses sudo for system packages. It builds a virtual environment and downloads the pinned local model. The tests below need no private credentials.
+Run the offline checks after installing the dependencies on Ubuntu.
 
 ```sh
 npm ci --omit=dev --ignore-scripts
 bash daily/install.sh
-node --test daily/release.test.js
+node --test daily/*.test.js
 .venv/bin/python -m unittest discover -s daily -v
-.venv/bin/python daily/sources.py
 ```
 
-Some animal and ocean profiles expose typed measurements. For those the renderer parses the source fields, validates units, computes the comparison and builds Telugu speech and graphics from the same values. This path uses reviewed sentence patterns. Any changed label, inconsistent range or repeated record stops the candidate. Other subjects use the writer and reviewer.
+For a preview, supply PEXELS_API_KEY, GOOGLE_TTS_API_KEY and GROQ_API_KEY in the environment. The preview commands below write only to samples. They omit final release approval.
 
-For real samples the preview job supplies PEXELS_API_KEY and GOOGLE_TTS_API_KEY. Fresh scripts also use GROQ_API_KEY. Supply them through the environment only. Never put credentials in a sample or report. A provider outage, quota exhaustion or an inadequate source may prevent a preview. Inspect the first rejection in the run log and the individual output folders before repeating a job.
+```sh
+npm start -- --preview food ocean
+npm start -- --preview animal --fresh
+npm start -- --preview next
+```

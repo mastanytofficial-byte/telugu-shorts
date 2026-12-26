@@ -266,7 +266,7 @@ def encode(folder,topic,shots,paths,spans,v):
             raise ReplaceClip(int(str(exc)[-1])-1,'Static picture') from None
         raise
     measurements['voice_match'],measurements['ending_audio']=verify_voice(target,spans,v,SAMPLES)
-    diagram_at_bottom=illustrated and topic.name in ('Sea salt','How eyes see')
+    diagram_at_bottom=illustrated and topic.name in ('Sea salt','How eyes see','Floating ice')
     frames=rendered_images(target,spans,diagram_at_bottom)
     measurements['visual_match']=audit_images(matcher().score(topic,shots,frames))
     (folder/'short.srt').write_text(''.join(f'{i}\n{timestamp(a/FPS)} --> {timestamp(b/FPS)}\n{cue.speech}\n\n'

@@ -54,6 +54,8 @@ def assemble(topic,shots,used,omit):
     queries=list(dict.fromkeys([topic.subject,shots[-1]['visual'].lower()]+[s['visual'].lower() for s in shots[:-1]]))
     if shots[-1]['visual']=='human brain':
         queries[2:2]=['brain 3d','brain animation','human brain model','brain anatomy']
+    if shots[-1]['visual']=='ice floating in water':
+        queries=['floating ice','ice floating in water','iceberg floating','ice cubes water','ice melting','ice water','iceberg']
     if shots[-1]['visual']=='river flowing into ocean':
         queries=[topic.subject,shots[-1]['visual'],'river mouth ocean','river stream rocks',
                  'rain falling on stones','river rocks','rocks in stream']
@@ -149,6 +151,15 @@ def depicts(shot,url):
     if 'brain' in cue.split():
         return bool(words & {'brain','brains','cerebrum'}) and not words.intersection(
             {'heart','hearts','cardiac','lungs','liver','love','versus','question','balance','gut','gloves','nasal','nose','surgeon','surgery','dissection','skull','puzzle','zombie','preserved','tissue','jar','specimen','blood','cadaver','laboratory','sliced','slice'})
+    if cue in ('ice floating in water','ice water','ice cubes water','floating ice','ice melting'):
+        if words & {'drink','drinks','bar','cocktail','cocktails','alcohol','coffee','juice','tea','red','whisky','whiskey','wine','lemonade','soda'}:
+            return False
+        if cue=='ice floating in water':
+            return bool(words & {'ice','iceberg','icebergs','glacier','glaciers','icefloes'}) and bool(
+                words & {'floating','afloat','drifting','float','water','ocean','lake','sea','river'})
+    if cue in ('human eye','eye macro','iris eye','pupil eye','eye anatomy'):
+        return bool(words & {'eye','eyes','iris','eyelashes','pupil'}) and not words.intersection(
+            {'dog','cat','bird','snake','owl','animal','puppy','horse','makeup','mascara','painting','crying','lash','surgery'})
     if cue=='river flowing into ocean':
         return bool(words & {'estuary','delta'}) or bool(
             words & {'river','stream','rivers'} and words & {'sea','ocean','mouth','coast','beach'})

@@ -6,7 +6,20 @@ from design import dot,box,put,ease,ICE,WHITE,GOLD,INK
 
 def diagram(im,name,i,p):
     d=ImageDraw.Draw(im)
-    if name=='Honey bee communication' and i==5:
+    if name=='Floating ice' and i==5:
+        # Show the same ice block rising from below to a partially submerged
+        # equilibrium. The top stays above the waterline during the final hold.
+        x,y=337,605
+        box(d,x,y,274,250,35,INK)
+        level=y-55
+        base=level-10+round(71*(1-ease(min(1,p*1.75))))
+        d.rounded_rectangle((x-48,base,x+48,base+96),radius=13,fill='#ebffff',outline=ICE,width=4)
+        d.polygon([(x-38,base+12),(x+4,base+9),(x-42,base+56)],fill='#afe7ff')
+        d.rectangle((x-112,level,x+112,y+100),fill='#1262a5')
+        d.rounded_rectangle((x-48,max(level,base),x+48,base+96),radius=10,fill='#87d5f7')
+        d.line((x-112,level,x+112,level),fill=WHITE,width=4)
+        d.line((x-112,level-36,x-112,y+100,x+112,y+100,x+112,level-36),fill=ICE,width=5)
+    elif name=='Honey bee communication' and i==5:
         distance_demo(im,p)
     elif name=='Sea salt' and i==5:
         runoff(im,p)

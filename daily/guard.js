@@ -39,9 +39,9 @@ function verifyAudit(r,state) {
   assert.ok(captions.length===7 && captions.every(x=>score(x,.91)));
   assert.equal(speech.engine,'whisper-large-v3');
   assert.ok(score(speech.overall,.80) && score(speech.ending,.65));
-  assert.ok(speech.lines.length===6 && speech.lines.every((x,i)=>score(x,i===5?.77:.63)));
+  assert.ok(speech.lines.length===6 && speech.lines.every((x,i)=>score(x,i===5 ? .77 : .63)));
   assert.equal(editor.model,'qwen/qwen3.8-27b');
-  assert.ok(quoted(editor.answer));
+  assert.equal(editor.answer,last.line);
   for(const k of ['facts','natural_telugu','complete_answer','safe'])assert.equal(editor[k],true);
   assert.ok(editor.matches.length===6 && editor.matches.every(x=>x===true));
   assert.ok(editor.pictures.length===6 && editor.pictures.every(x=>typeof x==='string' && x.trim()));

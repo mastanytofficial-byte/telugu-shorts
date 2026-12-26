@@ -126,7 +126,7 @@ EDITIONS.update({
     (r'ice.*less dense.*liquid water',(
         ('ఆ రెండింటిలో మంచు తేలికగా ఉంటుంది.', 'floating ice'),
         ('అంటే మంచు సాంద్రత తక్కువ.', 'iceberg'),
-        ('అందుకే నీళ్లలో వేసిన మంచుముక్క పైకి వస్తుంది!', 'ice cubes glass'))),
+        ('అందుకే నీళ్లలో వేసిన మంచుముక్క పైకి తేలుతుంది!', 'ice floating in water'))),
 ),
 'Stroop effect': (
     (r'(?:incongruent mismatch|font color.*mismatch)',(
