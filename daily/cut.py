@@ -6,9 +6,8 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageOps
 from design import W,H,font,word,paste,imprint,ICE,GOLD,WHITE,ease,put,box,INK
 from speech import voice,RATE,write
-from render import validate,timestamp,FPS,SAMPLES
+from media import validate,timestamp,FPS,SAMPLES,Cue
 from ending_audio import verify_voice,check_ending_audio
-from stories import Cue
 from footage import ReplaceClip
 from explain import diagram,bus_scale
 

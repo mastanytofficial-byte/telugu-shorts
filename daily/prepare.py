@@ -20,8 +20,12 @@ def file_hash(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def candidate(topic,state,history,tmp,output,*,example=False):
+def candidate(topic,state,history,tmp,output,*,example=False,scheduled_state=None):
     print('TRY',topic.category,topic.name,flush=True)
+    production=scheduled_state is not None
+    if production and example:raise ValueError('A preview cannot be promoted')
+    state_file=scheduled_state if production else ROOT/'state.json'
+    if production and json.loads(state_file.read_bytes())!=state:raise ValueError('Stale history')
     lines=read(topic)
     past=set(state.get('sourceDigests',[]))
     fragments=[s for s in lines if digest(s) not in past]
@@ -29,6 +33,12 @@ def candidate(topic,state,history,tmp,output,*,example=False):
     if topic.url in measured.LABELS:
         selected=lines
         info=measured.compose(topic,lines)
+    elif production and topic.name in EDITIONS:
+        # Bind the approved wording again from the live article. Require a
+        # separate review of its actual pictures and spoken claims below.
+        selected=fragments
+        info=bind(topic,selected)
+        info.update(writer='source-bound-te',reviewer='source-rules-v6')
     elif example:
         if output==ROOT/'work'/'verified':raise ValueError('Examples are for preview only')
         selected=fragments
@@ -43,6 +53,10 @@ def candidate(topic,state,history,tmp,output,*,example=False):
     if info['writer']==info['reviewer'] or verified!=shots:
         raise ValueError('Missing review or changed script')
     info['closing']=closing.check(shots)
+    if production:
+        if any(r['digest'] in past for r in info['references']):raise ValueError('Evidence already used')
+        if any(r.get('run')==os.environ['GITHUB_RUN_ID'] for r in state['recentRuns']):
+            raise ValueError('Duplicate run')
     if 'focus' in info:
         shots[-1]['focus']=info['focus']
     items,tiles=assemble(topic,shots,history,())
@@ -58,12 +72,21 @@ def candidate(topic,state,history,tmp,output,*,example=False):
     # An unconstrained language-model draft is a preview until someone checks
     # the actual Telugu and media. A clean encode cannot certify semantics.
     info['requires_editor']=info['writer'] not in ('live-fields-te','editorial-te')
-    info.update(version=5,title=shots[0]['line'],topic=topic.name,category=topic.category,
+    if production:
+        import inspect_cut
+        movie=tmp/'short.mp4'
+        captions,sheet=inspect_cut.inspect_frames(movie,spans)
+        heard=inspect_cut.transcribe(movie)
+        speech=inspect_cut.alignment(shots,heard)
+        verdict=inspect_cut.visual_review(topic,info,selected,sheet)
+        info.update(audit=dict(captions=captions,speech=speech,editor=verdict),requires_editor=False)
+        if json.loads(state_file.read_bytes())!=state:raise ValueError('History changed during review')
+    info.update(version=6 if production else 5,title=shots[0]['line'],topic=topic.name,category=topic.category,
                 source=topic.url,voice=VOICES[topic.category],seconds=spans[-1][-1]/FPS,
                 measurements=measurements,hashes={name:file_hash(tmp/name) for name in OUTPUT},
                 run=os.environ.get('GITHUB_RUN_ID','local'),commit=os.environ.get('GITHUB_SHA','local'),
                 ref=os.environ.get('GITHUB_REF','local'),verified=int(time.time()),
-                state=file_hash(ROOT/'state.json'),mode='scheduled' if output==ROOT/'work'/'verified' else 'preview')
+                state=file_hash(state_file),mode=('scheduled' if output==ROOT/'work'/'verified' else 'rehearsal') if production else 'preview')
     output.mkdir(exist_ok=True,parents=True)
     for name in OUTPUT:os.replace(tmp/name,output/name)
     (output/'review.json').write_text(json.dumps(info,ensure_ascii=False,indent=2))

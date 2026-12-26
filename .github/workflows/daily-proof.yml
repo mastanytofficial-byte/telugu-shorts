@@ -2,79 +2,58 @@ name: Factverse daily dry run
 on:
   push:
     branches: [test/factverse-telugu-preview]
-    paths: ['daily/**', 'factverse/ending_audio.py', '.github/workflows/daily-proof.yml', 'index.js', 'runtime_llm_router.js']
+    paths: ['daily/**', 'factverse/ending_audio.py', '.github/workflows/daily-proof.yml', '.github/workflows/daily-video.yml', 'index.js', 'runtime_llm_router.js']
 permissions:
   contents: read
 concurrency:
-  group: daily-telugu-v5-${{ github.ref }}
-  cancel-in-progress: false
+  group: daily-telugu-v6-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   integration:
     if: github.ref == 'refs/heads/test/factverse-telugu-preview'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
           persist-credentials: false
-      - name: Determine whether the renderer changed
-        id: scope
-        env:
-          BASE: ${{ github.event.before }}
-        run: |
-          # Only skip the six repeat renders for a known writing-only diff.
-          render=yes
-          if git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed" &&
-             ! grep -Ev '^(daily/(editor\.py|language\.py|providers\.py|trial\.py|test_daily\.py|README\.md)|\.github/workflows/daily-proof\.yml)$' "$RUNNER_TEMP/changed"; then
-            render=no
-          fi
-          echo "render=$render" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: work/history
+          sparse-checkout: state.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      - name: Prepare Telugu text, audio and visual matching
-        if: steps.scope.outputs.render == 'yes'
+          node-version: '22'
+      - name: Install and verify production dependencies
         run: |
           npm ci --omit=dev --ignore-scripts
           bash daily/install.sh
-      - name: Prepare a writing-only run
-        if: steps.scope.outputs.render == 'no'
-        run: |
-          sudo apt-get update -qq -o Acquire::Retries=3
-          sudo apt-get install -y -qq --no-install-recommends fonts-noto-core fonts-dejavu-core python3-venv
-          /usr/bin/python3 -m venv .venv
-          .venv/bin/python -m pip install -q --disable-pip-version-check --only-binary=:all: numpy==2.2.6 Pillow==12.2.0
       - name: Check the automated producer and simulated uploads
         run: |
-          node --test daily/release.test.js
+          node --test daily/*.test.js
           .venv/bin/python -m unittest discover -s daily -v
       - name: Test sources in all ten categories
         run: .venv/bin/python -u daily/sources.py
-      - name: Exercise a new Telugu script against live evidence without recording or publishing it
-        if: success()
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: .venv/bin/python -u daily/trial.py
-      - name: Generate samples using the daily pipeline
-        if: steps.scope.outputs.render == 'yes'
+      - name: Rehearse the next scheduled short against a copy of current channel history
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-        run: |
-          rc=0
-          npm start -- --preview human_body ocean animal food || rc=1
-          npm start -- --preview animal ocean --fresh || rc=1
-          exit "$rc"
-      - name: Verify no state changes
+        run: .venv/bin/python -u daily/schedule.py --rehearse work/history/state.json
+      - name: Verify unchanged history
         if: always()
-        run: git diff --exit-code -- state.json last-article.json
+        run: |
+          git diff --exit-code -- state.json last-article.json
+          git -C work/history diff --exit-code -- state.json
+          test ! -f pending-upload.json
       - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.render == 'yes'
+        if: always()
         with:
-          path: samples/
+          path: work/rehearsal/
           if-no-files-found: warn
-          name: daily-previews
+          name: daily-rehearsal
           retention-days: 5
           compression-level: 0
