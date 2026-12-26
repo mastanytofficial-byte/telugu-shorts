@@ -40,18 +40,21 @@ def choices(state,seed):
 
 def run(state_file,output,seed):
     (output/'review.json').unlink(missing_ok=True)
-    if (ROOT/'pending-upload.json').exists():
-        raise RuntimeError('Previous submission unresolved. Check YouTube before continuing.')
+    pending=[json.loads(p.read_bytes()) for p in (state_file.parent/'daily-pending').glob('*.json')]
+    if any(r['run']==os.environ['GITHUB_RUN_ID'] for r in pending):
+        raise RuntimeError('Unresolved submission for this run')
     state=json.loads(state_file.read_bytes())
     if type(state.get('runCount'))!=int or state['runCount']<0 or not all(
             isinstance(state.get(k),t) for k,t in [('recentRuns',list),('usedTopics',dict),('usedTitles',list)]):
         raise ValueError('Missing channel history')
+    history=state.get('mediaIds',[])+[clip for r in pending for clip in r['media']]
     began=time.monotonic()
     for n,topic in enumerate(choices(state,seed)):
         if n>=14 or time.monotonic()-began>27*60:break
+        if any(topic.url==r['source'] or topic.name==r['topic'] for r in pending):continue
         try:
             with TemporaryDirectory() as tmp:
-                return candidate(topic,state,state.get('mediaIds',[]),Path(tmp),output,scheduled_state=state_file)
+                return candidate(topic,state,history,Path(tmp),output,scheduled_state=state_file)
         except (ValueError,RuntimeError,OSError,subprocess.CalledProcessError,KeyError,IndexError,TypeError) as exc:
             reason=str(exc)[:220] if isinstance(exc,(ValueError,RuntimeError)) else type(exc).__name__
             print('HELD',topic.name,reason,flush=True)

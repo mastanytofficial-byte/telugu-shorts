@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const assert = require('node:assert/strict');
+const {verifyAudit,rejectPending} = require('./guard.js');
 const categories = {
   mindblowing:'amazingfacts', psychology:'psychologyfacts', earth_space:'spacefacts', animal:'animalfacts',
   money:'moneyfacts', history:'historyfacts', human_body:'humanbodyfacts', technology:'techfacts',
@@ -13,7 +14,7 @@ function hash(file) {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 function validContext(env) {
-  return env.GITHUB_REF === 'refs/heads/main' && env.GITHUB_REPOSITORY === 'mastanytofficial-byte/telugu-shorts'
+  return env.GITHUB_RUN_ATTEMPT==='1' && env.GITHUB_REF === 'refs/heads/main' && env.GITHUB_REPOSITORY === 'mastanytofficial-byte/telugu-shorts'
     && ['schedule','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)
     && env.GITHUB_WORKFLOW_REF === env.GITHUB_REPOSITORY+'/.github/workflows/daily-video.yml@refs/heads/main'
     && /^\d+$/.test(env.GITHUB_RUN_ID) && /^[0-9a-f]{40}$/.test(env.GITHUB_SHA);
@@ -25,7 +26,13 @@ function validate(folder,stateFile,env,now=Date.now()) {
   const file=name=>path.join(folder,name);
   const report=JSON.parse(fs.readFileSync(file('review.json'),'utf8'));
   const state=JSON.parse(fs.readFileSync(stateFile,'utf8'));
-  assert.equal(report.version,5);
+  if(report.mode==='preview')assert.equal(report.version,5);
+  else {
+    assert.ok(['scheduled','rehearsal'].includes(report.mode));
+    verifyAudit(report,state);
+  }
+  assert.ok(Number.isSafeInteger(state.runCount) && state.runCount>=0);
+  assert.ok(Number.isSafeInteger(report.verified));
   assert.equal(report.ref,env.GITHUB_REF);
   assert.equal(report.run,env.GITHUB_RUN_ID);
   assert.equal(report.commit,env.GITHUB_SHA);
@@ -47,7 +54,10 @@ function validate(folder,stateFile,env,now=Date.now()) {
     assert.match(ref.digest,/^[0-9a-f]{64}$/);
     assert.ok(!(state.sourceDigests||[]).includes(ref.digest));
   }
+  assert.equal(new Set(report.references.map(r=>r.digest)).size,refs.size);
   const m=report.measurements;
+  assert.equal(m.visual_match.length,6);
+  assert.equal(m.voice_match.length,6);
   const last=report.shots.at(-1);
   assert.deepEqual(report.closing,{question:report.title,answer:last.line,visual:last.visual,ref:last.ref});
   assert.match(last.line,/[.!]$/u);
@@ -71,7 +81,7 @@ function validate(folder,stateFile,env,now=Date.now()) {
     const matches=m.visual_match[i];
     assert.ok(matches.length===3 && matches[1]>=.21 && matches.every(x=>x>=.18)
       && matches.filter(x=>x>=.21).length>=2);
-    assert.ok(m.voice_match[i]>=.80);
+    assert.ok(m.voice_match[i]>=.80 && m.voice_match[i]<=1);
     captions+=(i+1)+'\n'+stamp(s.start)+' --> '+stamp(s.end)+'\n'+s.line+'\n\n';
     at=s.end;
   }
@@ -84,10 +94,12 @@ function validate(folder,stateFile,env,now=Date.now()) {
   return {report,state};
 }
 function history(state,report,id) {
-  assert.ok(id && typeof id==='string');
+  assert.match(id,/^[A-Za-z0-9_-]{1,64}$/);
   const {title,category,topic,source,run,voice}=report;
   const script=report.shots.map(s=>s.line).join(' ');
-  const record={videoId:id,title,category,script,topic,source,run,voice,date:new Date().toISOString()};
+  const record={videoId:id,title,category,script,topic,source,run,voice,date:new Date().toISOString(),
+    commit:report.commit,movie:report.hashes['short.mp4'],seconds:report.seconds,
+    speechMatch:report.audit.speech.overall,ending:report.measurements.ending_audio};
   const usedTopics={...state.usedTopics,[category]:[...(state.usedTopics[category]||[]),topic].slice(-15)};
   const facts=state.discoveredFacts||{};
   return {...state,runCount:state.runCount+1,lastDate:record.date,usedTopics,
@@ -110,15 +122,22 @@ function body(report) {
     status:{privacyStatus:'public',selfDeclaredMadeForKids:false,containsSyntheticMedia:true}};
 }
 
-async function publish(root,env,getClient) {
+async function publish(root,env,getClient,reserve) {
   assert.ok(validContext(env),'Publication is only available in the main daily workflow');
   const folder=path.join(root,'work','verified'), stateFile=path.join(root,'state.json');
+  assert.match(env.REVIEW_DIGEST,/^[a-f0-9]{64}$/);
+  assert.equal(hash(path.join(folder,'review.json')),env.REVIEW_DIGEST,'Review changed between jobs');
   const {report,state}=validate(folder,stateFile,env);
+  rejectPending(root,report);
   assert.equal(report.mode,'scheduled');
   assert.notEqual(report.writer,'editorial-te');
   assert.equal(report.requires_editor,false,'Awaiting Telugu and picture review');
   const requestBody=body(report);
-  const youtube=getClient();
+  const youtube=await getClient();
+  await reserve(report);
+  // Recheck the same bytes immediately after the durable reservation.
+  assert.equal(hash(path.join(folder,'review.json')),env.REVIEW_DIGEST);
+  validate(folder,stateFile,env);
   // Consume this release before the one external write. Never retry an ambiguous upload.
   fs.renameSync(path.join(folder,'review.json'),path.join(folder,'submitted.json'));
   const {data}=await youtube.videos.insert({part:['snippet','status'],requestBody,
@@ -126,10 +145,14 @@ async function publish(root,env,getClient) {
   const next=history(state,report,data.id);
   fs.writeFileSync(stateFile+'.next',JSON.stringify(next,null,2));
   fs.renameSync(stateFile+'.next',stateFile);
-  console.log('Uploaded and recorded',data.id);
+  console.log('YouTube returned ID',data.id);
+  return {id:data.id,youtube,folder};
+}
+
+async function thumbnail({id,youtube,folder}) {
   try {
-    await youtube.thumbnails.set({videoId:data.id,media:{body:fs.createReadStream(path.join(folder,'cover.jpg'))}});
+    await youtube.thumbnails.set({videoId:id,media:{body:fs.createReadStream(path.join(folder,'cover.jpg'))}});
   } catch (_) {console.warn('Custom thumbnail unavailable. Upload already recorded.');}
 }
 
-module.exports={publish,validate,history,validContext,body};
+module.exports={thumbnail,hash,publish,validate,history,validContext,body};

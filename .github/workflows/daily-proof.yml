@@ -21,7 +21,9 @@ jobs:
         with:
           ref: main
           path: work/history
-          sparse-checkout: state.json
+          sparse-checkout: |
+            /state.json
+            /daily-pending/
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -43,16 +45,31 @@ jobs:
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: .venv/bin/python -u daily/schedule.py --rehearse work/history/state.json
+      - name: Test a single simulated submission, git history, tamper detection and replay
+        run: |
+          node -e "require('googleapis').google.youtube({version:'v3'})"
+          node daily/simulate.js work/rehearsal work/history/state.json work/simulated.json
+          mv work/rehearsal work/first
+      - name: Render and check a second slot with the first topic and clips excluded
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: .venv/bin/python -u daily/schedule.py --rehearse work/simulated.json
+      - name: Test the second submission offline
+        run: node daily/simulate.js work/rehearsal work/simulated.json
       - name: Verify unchanged history
         if: always()
         run: |
           git diff --exit-code -- state.json last-article.json
           git -C work/history diff --exit-code -- state.json
-          test ! -f pending-upload.json
+          test ! -d daily-pending
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          path: work/rehearsal/
+          path: |
+            work/first/
+            work/rehearsal/
           if-no-files-found: warn
           name: daily-rehearsal
           retention-days: 5

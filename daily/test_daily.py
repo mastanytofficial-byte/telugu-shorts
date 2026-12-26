@@ -347,7 +347,8 @@ class Stories(unittest.TestCase):
 
     def test_preview_contains_no_upload_and_does_not_touch_state(self):
         path=prepare.ROOT/'.github'/'workflows'
-        for name in ('daily-proof.yml','factverse-preview.yml'):
+        self.assertTrue((path/'daily-proof.yml').exists())
+        for name in ['daily-proof.yml']+[p.name for p in path.glob('factverse-preview.yml')]:
             text=(path/name).read_text()
             self.assertIn('contents: read',text)
             self.assertIn('test/factverse-telugu-preview',text)

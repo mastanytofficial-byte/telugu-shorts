@@ -5,12 +5,14 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const {publish,validate,validContext,body}=require('./release.js');
+const {publish:send,validate,validContext,body,hash}=require('./release.js');
+const {reservation}=require('./guard.js');
+const publish=async(root,settings,client)=>send(root,{REVIEW_DIGEST:hash(path.join(root,'work','verified','review.json')),...settings},client,()=>{});
 const {run}=require('../index.js');
 
 const repo='mastanytofficial-byte/telugu-shorts';
 const env={
-  GITHUB_REPOSITORY:repo, GITHUB_EVENT_NAME:'schedule', GITHUB_REF:'refs/heads/main',
+  GITHUB_REPOSITORY:repo, GITHUB_RUN_ATTEMPT:'1', GITHUB_EVENT_NAME:'schedule', GITHUB_REF:'refs/heads/main',
   GITHUB_RUN_ID:'999', GITHUB_SHA:'f'.repeat(40),
   GITHUB_WORKFLOW_REF:repo+'/.github/workflows/daily-video.yml@refs/heads/main'
 };
@@ -32,10 +34,13 @@ function make(t) {
   const srt=shots.map((s,i)=>(i+1)+'\n'+stamp(s.start)+' --> '+stamp(s.end)+'\n'+s.line+'\n\n').join('');
   const files={'short.mp4':'sample bytes','short.srt':srt,'cover.jpg':'cover'};
   for(const [k,v] of Object.entries(files))fs.writeFileSync(file(k),v);
-  const report={version:5,category:'human_body',run:env.GITHUB_RUN_ID,commit:env.GITHUB_SHA,ref:env.GITHUB_REF,
+  const report={version:6,category:'human_body',run:env.GITHUB_RUN_ID,commit:env.GITHUB_SHA,ref:env.GITHUB_REF,
     title:text[0],state:digest(JSON.stringify(state)),topic:'How eyes see',seconds:12,mode:'scheduled',
     source:'https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work',
-    writer:'writer',reviewer:'reviewer',requires_editor:false,verified:Math.floor(Date.now()/1000),voice:'Achernar',
+    writer:'source-bound-te',reviewer:'source-rules-v6',requires_editor:false,verified:Math.floor(Date.now()/1000),voice:'Achernar',
+    audit:{captions:[1,1,1,1,1,1,1],speech:{engine:'whisper-large-v3',overall:.91,ending:.88,lines:shots.map(()=>.9)},
+      editor:{model:'qwen/qwen3.8-27b',pictures:shots.map(s=>s.visual),matches:shots.map(()=>true),
+              answer:text[5],facts:true,natural_telugu:true,complete_answer:true,safe:true}},
     closing:{question:text[0],answer:text[5],visual:'human brain',ref:2},
     shots,references:[1,2].map(index=>({index,digest:digest(String(index))})),
     hashes:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,digest(v)])),
@@ -52,7 +57,7 @@ test('Only the scheduled or dispatched daily workflow on main may submit',async 
   assert.ok(validContext({...env,GITHUB_EVENT_NAME:'workflow_dispatch'}));
   for(const override of [
     {GITHUB_REF:'refs/heads/test/factverse-telugu-preview'}, {GITHUB_EVENT_NAME:'push'},
-    {GITHUB_REPOSITORY:'fork/unknown'}, {GITHUB_WORKFLOW_REF:'other'}, {GITHUB_RUN_ID:''}
+    {GITHUB_RUN_ATTEMPT:'2'},{GITHUB_REPOSITORY:'fork/unknown'}, {GITHUB_WORKFLOW_REF:'other'}, {GITHUB_RUN_ID:''}
   ]){
     const {root}=make(t);
     await assert.rejects(publish(root,{...env,...override},()=>assert.fail('no client')),/main daily workflow/);
@@ -110,7 +115,12 @@ test('Broken files, approvals or mismatched subtitles never reach the client',as
 
 test('Every quality threshold and freshness check is enforced before publication',async t=>{
   for(const change of [
-    r=>delete r.closing,r=>r.version=4,r=>r.closing.answer=r.shots[3].line,
+    r=>delete r.audit,r=>r.audit.editor.safe=false,r=>r.audit.editor.facts=false,
+    r=>r.audit.editor.matches[2]=false,r=>r.audit.editor.pictures.pop(),r=>r.audit.editor.natural_telugu='true',
+    r=>r.audit.editor.answer=r.title,r=>r.audit.editor.complete_answer=false,r=>r.audit.captions[6]=.3,
+    r=>r.audit.speech.lines[2]=.25,r=>r.audit.speech.lines[5]=.65,r=>r.audit.speech.ending=.2,
+    r=>r.audit.speech.overall=.79,r=>r.writer='editorial-te',r=>r.source='https://untrusted.example/claim',
+    r=>r.mode='rehearsal',r=>r.reviewer='unapproved',r=>r.version=5,r=>delete r.closing,r=>r.version=4,r=>r.closing.answer=r.shots[3].line,
     r=>r.shots[5].visual='eye',r=>r.closing.ref=1,r=>r.measurements.ending_audio.last_word_match=.3,
     r=>r.measurements.ending_audio.hold_seconds=.2,r=>r.measurements.visual_match[5][2]=.19,
     r=>r.category='other',r=>r.requires_editor=true,r=>delete r.requires_editor,r=>r.verified-=4000,r=>r.verified+=100,r=>r.writer=r.reviewer,
@@ -133,6 +143,7 @@ test('Every quality threshold and freshness check is enforced before publication
 
 test('A repeated title, source, clip or run is blocked even with current state hash',t=>{
   for(const init of [
+    (s,r)=>s.usedTopics.animal.push(r.topic),(s,r)=>s.recentRuns.push({source:r.source}),
     (s,r)=>s.usedTitles.push(r.title),(s,r)=>s.sourceDigests=[r.references[0].digest],
     (s,r)=>s.mediaIds=[r.shots[0].media.id],(s,r)=>s.recentRuns.push({run:r.run})
   ]){
@@ -144,4 +155,17 @@ test('A repeated title, source, clip or run is blocked even with current state h
     f.save();
     assert.throws(()=>validate(f.dir,f.stateFile,env));
   }
+});
+
+
+test('An edited report or an earlier uncertain submission prevents a new client',async t=>{
+  const f=make(t);
+  const settings={...env,REVIEW_DIGEST:hash(f.file('review.json'))};
+  f.report.audit.editor.pictures[0]='other picture';
+  f.save();
+  await assert.rejects(publish(f.root,settings,()=>assert.fail()),/Review changed/);
+  const old=reservation(f.root,{...f.report,run:'5511'});
+  fs.mkdirSync(path.dirname(old.path));
+  fs.writeFileSync(old.path,JSON.stringify(old.record));
+  await assert.rejects(publish(f.root,env,()=>assert.fail()),/Unresolved upload/);
 });
