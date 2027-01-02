@@ -2,13 +2,13 @@
   "float": {
     "definition": "89f683ccc155fed285163a6f73c593519f2fa1f8f9b67ce20965ca5666639177",
     "script": "3462851873b1484d8089430e19608d9483268c4fc271831f073ec4392efc0ebe",
-    "takes": null,
+    "takes": "c62460c7bf01fe2814b7ade888b9157388cc4bece771326ad8cc090ef2b2d60a",
     "scope": "Lever-operated ball float valve with a piston and washer. No motor cut-off claim."
   },
   "siphon": {
     "definition": "c6c8c7f6086957e24251a8761db2b64569ee03a922a37736f3de74501b7f8f96",
     "script": "6be4d80576826408759b73de9aad2d30fbe60371351a0b3e9aad5deceef6c2a6",
-    "takes": null,
+    "takes": "b75fae458f9518f2073ed57867a1e5317fffeb7948702474d6f67507b8c336a7",
     "scope": "Short, primed uniform hose, both vessels open to air, free discharge below the upstream water level. Idealized levels, no mouth priming."
   }
 }

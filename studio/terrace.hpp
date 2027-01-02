@@ -1,8 +1,8 @@
 #pragma once
-#include "paint.hpp"
+#include "cast.hpp"
 
-struct Set:Render{
- using Render::Render;
+struct Set:Cast{
+ using Cast::Cast;
  float activity=0;
  void palm(V p,float size){
     V c=p+V{.27f,1,0}*size;

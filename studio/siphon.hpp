@@ -63,7 +63,7 @@ struct Siphon:Set{
         i==27?.806f+.194f*curve(u*1.4f):i<31?1:.10f*(p-31);
     float surface=mix(high,low,drained);
     float fill=-1.91f+drained*1.038f;
-    float lift=i==21?.72f*s:i==22?.72f+.22f*s:i==23?.94f+.06f*curve(u*3):i==24?1-curve(u*1.8f):0;
+    float lift=i==21?0:i==22?.94f*s:i==23?.94f+.06f*curve(u*3):i==24?1-curve(u*1.8f):0;
     float outlet=mix(-.46f,surface,lift);
     float drive=sqrtf(sat((surface-outlet)/(high+.46f)));
     activity=drive*(i<2?1:i<12?0:i==12?curve(u*3.4f):i<28?1:
@@ -85,8 +85,60 @@ struct Siphon:Set{
     if(i==26||i==27)cam={{-.67f,-.12f,.15f},1.82f-.246f*sinf(p*1.26f),az,.127f};
     if(i==28)cam={{-.44f+.8f*s,.393f+.1f*s,.13f},2.44f+.86f*s,az,.094f};
     if(i==29)cam={{-.08f,-.908f,.12f},4.5f+.21f*s,az,.2f};
+    bool nervous=i==0||i==7||i==13||i==24||i==25||i==26||i==27||i==28;
+    float swim=.11f*sinf(clock*2.38f),school=curve((surface-.04f)*2.7f);
+    float scale=.383f+.053f*school;
+    V fish{-1.322f+swim,mix(-.538f,surface,.49f)+(.025f+.047f*school)*sinf(4.136f*clock),.144f};
+
+    if(i==0||i==4||i==13||i==29||i==31){
+        float out=curve((u-.37f)*1.83f);
+        V aim=fish+V{0,-.087f,.005f};
+        V wide=i==13?V{-.535f,.393f,.11f}:V{-.099f,-.532f,.078f};
+        if(i==0||i==29)cam={mix(aim,wide,out),mix(1.628f,4.753f,out),.044f-.1f*s,.084f};
+        if(i==4||i==31)cam={aim,2.058f-.581f*s,.156f-.212f*s,.109f};
+        if(i==13)cam={mix(aim,wide,out),mix(1.733f,3.951f,out),.092f,.088f};
+    }
+    if(i==7||i==11||i==18||i==21||i==24||i==33)
+        cam={{-.081f,-.441f,.114f},4.791f-.32f*s,.034f-.073f*s,.06f};
+    if(i==25)cam={{-.418f,-.506f,.137f},4.774f-.61f*s,.072f-.098f*s,.139f};
+    if(i==26||i==27)cam={{-.992f,-.103f,.152f},2.304f-.217f*s,az,.09f};
+    if(i==8||i==9||i==15||i==19||i==20||i==32){
+        cam={{.319f,.742f,.163f},2.401f-.132f*s,az,.088f};
+        if(i==15)cam={{-.177f,1.07f,.184f},1.749f-.076f*s,az,.064f};
+    }
+    if(i==10||i==14||i==16||i==17||i==22||i==23||i==28){
+        cam={{-.047f,.193f,.144f},4.264f-.108f*s,.039f*sinf(p),.024f};
+    }
+    if(i==25)cam={{-.102f,-.471f,.118f},4.664f-.337f*s,.043f,.082f};
+    if(i==12)cam={{1.09f,-1.091f,.12f},2.17f+.287f*s,.084f,.178f};
+    if(i==2)fish.x=-1.195f+.246f*sinf(5*clock);
     start(cam,clock);background(-2.06f);
     trough(surface);bucket(fill);
+    // Keep the fish submerged in the cutaway as the source level drops.
+    if(i==8||i==9||i==15||i==19||i==20||i==32)
+        fish.x=-1.556f;
+    bujji(fish,scale,.66f+.24f*sinf(3*t),nervous);
+    for(int j=0;j<4;j++){
+        float q=frac(t*.77f+j*.25f);
+        V f=fish+V{.26f+.048f*sinf(q*7+j),0,.198f};
+        f.y=mix(fish.y+.032f,surface-.023f,q);
+        float sz=.007f+.018f*sinf(PI*q);
+        ball(f,sz,Mat(0x73e3ff,.5f,.33f),10);ball(f+Z*(sz*.97f),sz*.36f,spark,8);
+    }
+    // A few stones and a waving aquatic plant at the base of the trough.
+    for(int j=0;j<23;j++){
+        V v{-1.924f+j*.078f,-.526f,.058f};
+        ell(v,{.04f+.02f*hash1(j+3),.025f+.025f*hash1(j+9),.034f},j%3?0x526b70:0xdd9450,10);
+    }
+    for(int j=0;j<5;j++){
+        V last{-1.875f,-.535f,.073f};
+        for(int k=1;k<=8;k++){
+            float u=k/8.f;
+            V next{-1.875f+u*((j-1)*.041f+.027f*sinf(3*t-3*u+j)),last.y+.024f+.021f*hash1(j+1),last.z};
+            tube(last,next,.017f+.011f*sinf(u*PI),k==8?.002f:.021f,j%2?0x81c844:0x4eb351,9);
+            last=next;
+        }
+    }
     if(i>=2&&i<5){finish();return;}
     float a=neck-mouth,b=a+r*PI,total=b+neck-outlet;
     auto at=[&](float d){
@@ -144,7 +196,7 @@ struct Siphon:Set{
             for(int k:{-1,1})rod(c-v*.062f+side*(k*.034f),c,.011f,light,7);
         }
     }
-    if(i==0||i==13||i==15||i==19||i==20||i==32){
+    if((i==13&&u>.82f)||i==19||i==20||i==32){
         float y=surface+.064f+.052f*sinf(t*4);
         arrow({-.79f,y,.433f},{-.79f,1.356f,.433f},.034f,yellow);
     }

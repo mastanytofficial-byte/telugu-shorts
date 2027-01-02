@@ -7,21 +7,24 @@ struct Tank:Set{
     // slotted slider, with a fixed stroke and a seat that never moves.
     float levels[]={.55,1,1,.08,.2,.35,.38,.76,.78,.81,.82,.81,.1,.86,.6,.35,.16,.11,.21,.68,.88,1,1,.86,.35,.19,.35,.5,1,1,1,.27,.77,.26,.47,1};
     float f=mix(levels[i],levels[i+1],curve(u));
-    if(i==0)f=mix(.34,1,curve(u*1.35f-.02f));
-    if(i==2)f=.08f;
+    if(i==0||i==1)f=.30f+.05f*(i+u);
+    if(i==2)f=mix(.4f,.444f,curve(u));
+    if(i>=3&&i<=6)f=mix(.444f,.76f,curve((i-3+u)/4));
     if(i==11)f=mix(.81,.22,curve(u));
     if(i==12)f=mix(.22,.86,curve(u));
     if(i==20)f=mix(.88,1,curve(u*1.4f));
-    if(i==27||i==28||i==29)f=1;
+    if(i==27||i==28)f=.418f;
+    if(i==29)f=mix(.418f,1,curve(u*3.2f));
     if(i==23)f=mix(.86,.35,curve(u));
-    if(i==26)f=mix(.35,1,curve(u));
-    if(i==30)f=mix(1,.418,curve(u*2));
+    if(i==26)f=mix(.35f,.418f,curve(u));
+    if(i==30)f=mix(1,.418,curve((u-.31f)*2.9f));
     if(i==31)f=mix(.418,.77,curve(u));
-    if(i==34)f=mix(.47,1,curve(u*1.55f-.12f));
+    if(i==32||i==33)f=mix(.77f,.854f,curve((i-32+u)*.5f));
+    if(i==34)f=mix(.854f,1,curve((u-.28f)*1.77f));
     const float turn=.97f-.87f*f,L=1.48f;
     const V pivot{-.52f,.74f,-.062f},ballPos=pivot+V{L*cosf(turn),-L*sinf(turn),0};
     float y=ballPos.y-.055f;
-    if(i==26)y=mix(-.22f,-.16f,curve(u));
+    if(i==26)y=mix(-.227f,-.16f,curve(u));
     if(i>=27&&i<=29)y=-.16f;
     if(i==30)y=-.16f;
     const float crank=.231f*sinf(turn),gap=crank-.231f*sinf(.10f);
@@ -52,6 +55,51 @@ struct Tank:Set{
       case 27:case 28:case 29:cam={{.07f,.35f,0},3.36f-.2f*q,.13f-.21f*q,.09f};break;
       case 32:cam={{-.34f,.04f,0},4.56f-.57f*q,-.08f-.11f*q,.158f};break;
     }
+    V bird{1.33f,1.405f,.14f};
+    float flap=0,look=-.77f,lift=-.64f,size=.585f;
+    bool proud=i==21||i==33||i==29;
+    if(i==0||i==1){
+        float zoom=curve(u*1.72f-.68f);
+        bird={.536f+.084f*sinf(3*clock),.65f+.069f*sinf(6*clock),.471f};
+        flap=1;look=i==0?.31f:-.72f; lift=.14f;
+        cam={{i==0?mix(.48f,.04f,zoom):.365f, i==0?mix(1.09f,.698f,zoom):.846f,.233f},
+            i==0?mix(1.73f,3.632f,zoom):2.846f-.64f*q,-.075f+.17f*q,.09f};
+    }
+    if(i==2||i==3)bird={-1.295f,1.424f,.095f};
+    if(i==3)cam={{-.99f,1.071f,.12f},2.243f+.28f*q,.113f,.067f};
+    if(i==4){
+        flap=1;
+        bird={mix(-1.295f,1.33f,q),1.424f+.48f*sinf(PI*q),.238f};
+        look=.82f;
+        cam={{0,.74f,.137f},4.39f-.32f*q,.02f,.112f};
+    }
+    if(i==5||i==8||i==10||i==12||i==21||i==25||i>=31){
+        if(i==5||i==8||i==21||i==33){
+            cam={{.513f,1.025f,.115f},3.604f-.693f*q,-.23f+.201f*q,.091f};
+            if(i==5||i==33)cam={{1.035f,1.087f,.143f},2.745f-.33f*q,.17f-.136f*q,.087f};
+        }
+        if(i==10||i==12||i==25||i==34)cam={{.074f,.682f,.08f},3.949f-.192f*q,.24f-.192f*q,.082f};
+        if(i==21||i==33){lift=.10f;look=.16f;}
+    }
+    if(i==21)detail=false;
+    if(i==6||i==9||i==31){
+        cam={{.194f,.733f,.139f},3.967f-.364f*q,-.109f+.19f*q,.128f};
+    }
+    if(i==7)cam={ballPos+V{-.16f,0,0},1.32f+.12f*q,-.20f+.13f*q,.172f};
+    if(i==8)cam={{.258f,.743f,.1f},3.823f-.21f*q,-.134f+.227f*q,.12f};
+    if(i==2)bird.y=1.434f;
+    if(i==32)cam={{-.122f,.279f,.08f},4.719f-.13f*q,-.073f,.124f};
+    if(i>=26&&i<=30){
+        flap=1;size=.493f;
+        float pull=i==29?curve(u*3.2f):i==30?1-curve((u-.31f)*2.9f):0;
+        float release=i==30?curve((u-.31f)*2.9f):0;
+        float approach=i==26?1-q:0;
+        bird={.92f+.11f*pull+.29f*release+.41f*approach,
+        .495f+.72f*pull+.918f*release+.91f*approach+.023f*sinf(8*clock),.281f};
+        cam={{.083f,.406f+.237f*pull,.137f},3.805f-.124f*sinf(2*u),-.108f+.178f*q,.049f};
+    }
+    if(i==5)cam={{.986f,.69f,.156f},2.722f-.144f*q,.11f,.091f};
+    if(i==18)cam={{-.745f,.887f,.04f},1.236f-.171f*q,.057f,.039f,3.62f};
     start(cam,clock);
     activity=std::max(flow,(i==22?curve(u*4):i==23?1-curve(u*3-2):0));
     background(-2.06f);
@@ -170,7 +218,7 @@ struct Tank:Set{
     jet(nozzle,y,.058f,flow);
     // Localised, timed emphasis. No text or arrows in front of the seal.
     float ping=.014f*sinf(t*6);
-    if(i==6||i==7||i==27||i==28)arrow(ballCentre+Y*(.62f+ping)+Z*.34f,ballCentre+Y*.341f+Z*.34f,.026f,yellow);
+    if(i==6||i==7||i==5)arrow(ballCentre+Y*(.62f+ping)+Z*.34f,ballCentre+Y*.341f+Z*.34f,.026f,yellow);
     if(i==9||i==10||i==31){
         V p=mix(pivot,ballPos,.48f);
         arrow(p+Y*(.411f+ping)+Z*.17f,p+Y*.071f+Z*.17f,.025f,yellow);
@@ -181,8 +229,26 @@ struct Tank:Set{
         arrow(p+Y*(.145f+ping),p,.012f,yellow);
     }
     if(i==19)arrow({-.483f,.641f+ping,.213f},{-.695f,.641f,.17f},.015f,yellow);
-    if(i==3||i==5||i==25||i==32)arrow(elbow+V{.12f,.32f,.14f},elbow+V{.6f,.32f,.14f},.026f,yellow);
-    if(i>=27&&i<=29)dashed({.882f,y+.03f,.317f},{.882f,ballPos.y-.34f,.317f},5,yellow);
+    if(i==3||i==25||i==32)arrow(elbow+V{.12f,.32f,.14f},elbow+V{.6f,.32f,.14f},.026f,yellow);
+    if(i==29&&u>.29f)dashed({.882f,y+.03f,.317f},{.882f,ballPos.y-.34f,.317f},5,yellow);
+    if(!detail&&(i<7||(i>=8&&i<13)||i==21||i>=25)){
+        V mouth=chitti(bird,size,flap,look,lift,.034f*sinf(9*t)+.019f*talk,proud);
+        if(i>=26&&i<=30){
+            V from=ballCentre+V{-.082f,.264f,.082f};
+            V tip=mouth;
+            float slack=i==30?curve((u-.32f)*1.96f):0;
+            if(i==26)tip=mix(from+Y*.443f,mouth,curve(u*2.18f));
+            tip=mix(tip,from+V{-.354f,-.239f,.169f},slack);
+            ball(from,.034f,yellow,14);
+            V last=from;
+            for(int k=1;k<=14;k++){
+                float a=k/14.f;
+                V to=mix(from,tip,a)-Y*(sinf(PI*a)*(.018f+.28f*slack));
+                rod(last,to,.012f,Mat(0xffedab,0,.13f),8);
+                last=to;
+            }
+        }
+    }
     finish();
  }
 };

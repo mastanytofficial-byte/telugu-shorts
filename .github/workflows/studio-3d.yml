@@ -1,28 +1,62 @@
-name: Factverse character voice preview
+name: Factverse 3D story preview
 on:
   push:
     branches: ['test/factverse-3d']
-    paths: ['studio/episodes/**', 'studio/voice.py', '.github/workflows/studio-3d.yml']
+    paths: ['studio/**', '.github/workflows/studio-3d.yml']
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: studio-3d-preview
+  cancel-in-progress: true
 jobs:
-  dialogue:
+  preview:
     if: github.ref == 'refs/heads/test/factverse-3d'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: [float, siphon]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      STUDIO_WORKERS: '3'
+      EPISODE: ${{ matrix.episode }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
+      - name: Install the renderer and Telugu font
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -qy --no-install-recommends ffmpeg fonts-noto-core fonts-dejavu-core g++ python3-venv
           python3 -m venv .studio
-          .studio/bin/pip install -q --only-binary=:all: numpy==2.2.6
-      - name: Record the host and characters
-        env:
-          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: .studio/bin/python studio/voice.py float siphon
-      - uses: actions/upload-artifact@v4
+          .studio/bin/pip install -q --only-binary=:all: numpy==2.2.6 Pillow==11.3.0
+          g++ -std=c++17 -O3 -ffast-math -march=native studio/scene.cpp -o studio/scene
+      - name: Reuse the auditioned takes when available
+        continue-on-error: true
+        uses: actions/download-artifact@v4
         with:
           name: studio-dialogue
-          path: work/takes/
-          retention-days: 4
+          run-id: 53277571723
+          github-token: ${{ github.token }}
+          path: work/takes
+      - name: Match narration or record new preview takes
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: .studio/bin/python studio/voice.py "$EPISODE"
+      - name: Test the scene, caption and audio checks
+        run: .studio/bin/python studio/test_studio.py -v
+      - name: Render and decode the full Telugu episode
+        run: .studio/bin/python -u studio/edit.py "$EPISODE"
+      - name: Rehearse delivery offline and verify unchanged channel history
+        run: |
+          node studio/rehearse.js "$EPISODE"
+          git diff --exit-code -- state.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-preview-${{ matrix.episode }}
+          path: work/preview/${{ matrix.episode }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5

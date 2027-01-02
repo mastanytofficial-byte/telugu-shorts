@@ -6,8 +6,8 @@ from PIL import Image
 from edit import FPS,N,W,H,srt,verify_voice,graphics,digest,fingerprint
 
 def check_flow(name,spans,flow):
-    conditions={'float':(('pour','refill','free'),('stop','answer','reveal')),
-                'siphon':(('start','chain','down','reveal'),('dry','equal','left'))}
+    conditions={'float':(('pour','refill','held','guess','free'),('stop','answer','reveal')),
+                'siphon':(('start','chain','quiz','down','question','reveal'),('dry','equal','left'))}
     for mode,keys in enumerate(conditions[name]):
         for k in keys:
             _,a,b=next(x for x in spans if x[0].key==k)
