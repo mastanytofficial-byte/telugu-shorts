@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   preview:
-    if: github.ref == 'refs/heads/test/factverse-3d'
+    if: github.ref == 'refs/heads/test/factverse-3d' && !startsWith(github.event.head_commit.message, '[paddy]')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -69,4 +69,23 @@ jobs:
           path: work/preview/${{ matrix.episode }}/
           if-no-files-found: error
           compression-level: 0
+          retention-days: 5
+  paddy:
+    if: github.ref == 'refs/heads/test/factverse-3d' && startsWith(github.event.head_commit.message, '[paddy]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m venv .studio && .studio/bin/pip install -q --only-binary=:all: numpy==2.2.6
+      - name: Record single-narrator Telugu field story
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: .studio/bin/python studio/paddy/voiceover.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paddy-narration
+          path: work/paddy/voice
+          if-no-files-found: error
           retention-days: 5
