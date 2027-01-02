@@ -1,14 +1,14 @@
 {
   "float": {
-    "definition": "f004d9d72508bc9c08a74807bb16163908c487d168807b137e1ffba717c170f6",
-    "script": "b58372f238149773ac2b56c7d053d12d63c04feaac8930f4ff388a9aa44855e0",
-    "takes": "9bfb43555d1ff9183982a9a6aad546e8785cbad40fa595678bc5cc0892b57082",
+    "definition": "89f683ccc155fed285163a6f73c593519f2fa1f8f9b67ce20965ca5666639177",
+    "script": "3462851873b1484d8089430e19608d9483268c4fc271831f073ec4392efc0ebe",
+    "takes": null,
     "scope": "Lever-operated ball float valve with a piston and washer. No motor cut-off claim."
   },
   "siphon": {
-    "definition": "3809935eef94084a4eedefbf79c5a2a1f8edd8cba9739e5de36699e88e6beb6c",
-    "script": "01cd74d532f018bb9bb5947e3c87f069fe38390eb79493b1fe5a0e5eb86c9bf7",
-    "takes": "1e94315a7cd890003144837d9bf6eb5bd878097d86b337452c01eec803a50479",
+    "definition": "c6c8c7f6086957e24251a8761db2b64569ee03a922a37736f3de74501b7f8f96",
+    "script": "6be4d80576826408759b73de9aad2d30fbe60371351a0b3e9aad5deceef6c2a6",
+    "takes": null,
     "scope": "Short, primed uniform hose, both vessels open to air, free discharge below the upstream water level. Idealized levels, no mouth priming."
   }
 }

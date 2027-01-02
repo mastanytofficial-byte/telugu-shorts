@@ -31,6 +31,8 @@ def load_story(name):
     if sorted([b['section'] for b in beats])!=[b['section'] for b in beats]:raise ValueError('Reordered chapters')
     if list(dict.fromkeys(b['section'] for b in beats))!=list(range(len(story['chapters']))):
         raise ValueError('Missing chapter')
+    if story['guest']['voice']==story['voice'] or {b['speaker'] for b in beats}!={'host','guest'}:
+        raise ValueError('Dialogue needs two distinct speakers')
     for b in beats:
         if not re.fullmatch('[a-z]+',b['key']) or not re.fullmatch(r'[ఀ-౿\u200c\u200d ,.?!]+\|[ఀ-౿\u200c\u200d ,.?!]+[.!?]',b['caption']):
             raise ValueError(b)
@@ -44,8 +46,10 @@ def record(story,folder):
     record={'script':fingerprint(story),'parts':{}}
     for i,b in enumerate(story['beats']):
         line=b['caption'].replace('|',' ')
-        pace=1.015 if line.endswith('?') or b['key']=='reveal' else 1.04
-        x=voice(line,artist=story['voice'],pace=pace)
+        guest=b['speaker']=='guest'
+        actor=story['guest']['voice'] if guest else story['voice']
+        pace=1.02 if b['key']=='reveal' or line.endswith('?') else (1.065 if guest else 1.055)
+        x=voice(line,artist=actor,pace=pace)
         if not np.isfinite(x).all() or np.std(x)<.009:raise ValueError('Check take '+b['key'])
         out=folder/(b['key']+'.wav')
         write(out,x)
