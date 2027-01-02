@@ -17,11 +17,18 @@ def digest(path):
 
 def load_story(name):
     if not re.fullmatch('[a-z]+',name): raise ValueError('Bad episode')
-    story=json.loads((BASE/'episodes'/(name+'.json')).read_text())
+    index=json.loads((BASE/'catalogue.json').read_text())
+    path=BASE/'episodes'/(name+'.json')
+    if name not in index or digest(path)!=index[name]['definition']:
+        raise ValueError('Review the new topic, sources and story first')
+    story=json.loads(path.read_text())
+    if fingerprint(story)!=index[name]['script']:raise ValueError('Unreviewed script')
     beats=story['beats']
     keys=[b['key'] for b in beats]
     if story['id']!=name or len(set(keys))!=len(keys) or keys[0]!='tease' or keys[-1]!='reveal':
         raise ValueError('Incomplete script')
+    if len(beats)!=35 or len(story['chapters'])!=6:raise ValueError('Expected 35 cues in six chapters')
+    if sorted([b['section'] for b in beats])!=[b['section'] for b in beats]:raise ValueError('Reordered chapters')
     if list(dict.fromkeys(b['section'] for b in beats))!=list(range(len(story['chapters']))):
         raise ValueError('Missing chapter')
     for b in beats:
@@ -50,5 +57,14 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('episodes',nargs='+')
     args=p.parse_args()
+    catalogue=json.loads((BASE/'catalogue.json').read_text())
     for name in args.episodes:
-        record(load_story(name),Path('work/takes')/name)
+        story=load_story(name)
+        takes=Path('work/takes')/name
+        manifest=takes/'takes.json'
+        if manifest.exists() and digest(manifest)==catalogue[name]['takes']:
+            parts=json.loads(manifest.read_text())['parts']
+            if all((takes/(k+'.wav')).exists() and digest(takes/(k+'.wav'))==v for k,v in parts.items()):
+                print('Exact matching recordings found',name)
+                continue
+        record(story,takes)
