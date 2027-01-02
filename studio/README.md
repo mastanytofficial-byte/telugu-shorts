@@ -1,6 +1,10 @@
 # Factverse 3D Telugu previews
 
-This branch makes three original 9:16 explainers. A viewer sees an everyday puzzle, watches the parts move in a cutaway, makes a prediction, then sees the answer. The models illustrate the mechanism. Timing, distances and water volumes are illustrative.
+The [rice and fish field preview](paddy/README.md) follows one rural scene with a single Telugu narrator, short Roman Telugu captions and natural effects. The test branch checks this version separately.
+
+## Earlier character previews
+
+The three earlier 9:16 explainers are archived here. A viewer sees an everyday puzzle, watches the parts move in a cutaway, makes a prediction, then sees the answer. The models illustrate the mechanism. Timing, distances and water volumes are illustrative.
 
 | Topic | Visual test |
 | --- | --- |

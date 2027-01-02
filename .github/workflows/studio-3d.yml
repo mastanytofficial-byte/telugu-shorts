@@ -78,17 +78,37 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
+
+      - name: Compile field renderer
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -qy --no-install-recommends ffmpeg fonts-dejavu-core g++ python3-venv
           python3 -m venv .studio
           .studio/bin/pip install -q --only-binary=:all: numpy==2.2.6
-      - name: Record single-narrator Telugu field story
-        env:
-          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: .studio/bin/python studio/paddy/voiceover.py
-      - uses: actions/upload-artifact@v4
-        if: success() || failure()
+          (cd studio/paddy && bash compile.sh)
+      - name: Restore the reviewed field narration while available
+        id: audio
+        continue-on-error: true
+        uses: actions/download-artifact@v4
         with:
           name: paddy-narration
+          run-id: 53313209462
+          github-token: ${{ github.token }}
           path: work/paddy/voice
+      - name: Verify all 41 shots and 12 motion cues
+        run: |
+          if [ "${{ steps.audio.outcome }}" = "success" ]; then
+            .studio/bin/python studio/paddy/timing.py
+            .studio/bin/python studio/paddy/verify.py --timing
+            .studio/bin/python studio/paddy/picture.py test 34 327 501 1983 2971 3928
+          else
+            .studio/bin/python studio/paddy/verify.py
+          fi
+          git diff --exit-code -- state.json
+      - uses: actions/upload-artifact@v4
+        if: steps.audio.outcome == 'success'
+        with:
+          name: paddy-frame-check
+          path: work/paddy/sample*.png
           if-no-files-found: error
           retention-days: 5
