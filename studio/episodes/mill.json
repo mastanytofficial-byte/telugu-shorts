@@ -1,0 +1,232 @@
+{
+  "id": "mill",
+  "title": "చెరుకు పిప్పితో మీ ఇంట్లో బల్బు వెలగగలదా?",
+  "topic": "Sugar mill bagasse cogeneration and multiple-effect evaporation",
+  "voice": "Sadachbia",
+  "source": "https://mpcb.gov.in/sites/default/files/public_hearing/exe_summary/2020-04/English_Summary_Malegaon_15102018.pdf",
+  "extra": "https://www.epa.gov/sites/production/files/2020-10/documents/c9s10-1a.pdf",
+  "chapters": [
+    "ఒకే చెరుకు",
+    "పిప్పిలో నీళ్లు",
+    "కరెంటు ఎలా?",
+    "ఆవిరికి మరో పని",
+    "మరోసారి అదే వేడి",
+    "తీపి, వెలుగు"
+  ],
+  "beats": [
+    {
+      "key": "tease",
+      "section": 0,
+      "caption": "టీలో చక్కెర చెరుకు నుంచే.|మరి ఈ బల్బుకి కరెంటు కూడా?",
+      "speaker": "guest"
+    },
+    {
+      "key": "mill",
+      "section": 0,
+      "caption": "అది కూడా సాధ్యమే చిట్టీ!|అదిగో, ఆ చక్కెర మిల్లుకి వెళ్దాం.",
+      "speaker": "host"
+    },
+    {
+      "key": "rolls",
+      "section": 0,
+      "caption": "ఇక్కడ ఈ పెద్ద రోలర్ల మధ్య|చెరుకును నలుపుతారు.",
+      "speaker": "host"
+    },
+    {
+      "key": "fork",
+      "section": 0,
+      "caption": "రసం కిందికి కారుతోంది.|పిప్పి మాత్రం బెల్టు మీద వెళ్తోంది.",
+      "speaker": "host"
+    },
+    {
+      "key": "follow",
+      "section": 0,
+      "caption": "అరే, రసాన్ని వదిలేసి|మనం పిప్పి వెనకాల వెళ్తున్నామేంటి?",
+      "speaker": "guest"
+    },
+    {
+      "key": "load",
+      "section": 1,
+      "caption": "ఒక టన్ను చెరుకు నలిపితే|ఎంత పిప్పి వస్తుందో తెలుసా?",
+      "speaker": "host"
+    },
+    {
+      "key": "mass",
+      "section": 1,
+      "caption": "దాదాపు మూడు వందల కిలోల|పిప్పి రావచ్చు.",
+      "speaker": "host"
+    },
+    {
+      "key": "quiz",
+      "section": 1,
+      "caption": "మరి వంద కిలోల పిప్పిలో|ఎన్ని కిలోల నీళ్లుంటాయి?",
+      "speaker": "guest"
+    },
+    {
+      "key": "answer",
+      "section": 1,
+      "caption": "దాదాపు యాభై కిలోలు!|సగం బరువు నీళ్లదే.",
+      "speaker": "host"
+    },
+    {
+      "key": "wet",
+      "section": 1,
+      "caption": "ఇంత తడిగా ఉన్న పిప్పితో|కరెంటు ఎలా వస్తుంది?",
+      "speaker": "guest"
+    },
+    {
+      "key": "fuel",
+      "section": 1,
+      "caption": "ఈ పిప్పినే ఇంధనంగా వాడతారు.|అదిగో, బాయిలర్ చూడు.",
+      "speaker": "host"
+    },
+    {
+      "key": "inside",
+      "section": 2,
+      "caption": "కింద పిప్పి మండుతోంది.|పైన గొట్టాల్లో నీళ్లు వేడెక్కుతున్నాయి.",
+      "speaker": "host"
+    },
+    {
+      "key": "steam",
+      "section": 2,
+      "caption": "ఆ నీళ్లు ఆవిరై, అధిక ఒత్తిడితో|ఈ పైపులోకి వస్తాయి.",
+      "speaker": "host"
+    },
+    {
+      "key": "rotor",
+      "section": 2,
+      "caption": "ఆవిరి ఈ రెక్కల మీదుగా వెళ్తే|ఈ చక్రం గిరగిరా తిరుగుతుంది.",
+      "speaker": "host"
+    },
+    {
+      "key": "shaft",
+      "section": 2,
+      "caption": "ఇదే టర్బైన్. మధ్యలో ఉన్న|ఈ కడ్డీ ఎక్కడికి వెళ్తోందో చూడు.",
+      "speaker": "host"
+    },
+    {
+      "key": "power",
+      "section": 2,
+      "caption": "ఇది జనరేటర్ని తిప్పుతుంది.|ఇక్కడే కరెంటు పుడుతుంది.",
+      "speaker": "host"
+    },
+    {
+      "key": "motor",
+      "section": 2,
+      "caption": "ఓహో! ఆ కరెంటుతోనే|మిల్లులో మోటార్లు నడపొచ్చన్నమాట!",
+      "speaker": "guest"
+    },
+    {
+      "key": "grid",
+      "section": 2,
+      "caption": "అవును. కొన్ని మిల్లులు మిగిలిన|కరెంటుని గ్రిడ్‌కి కూడా అమ్ముతాయి.",
+      "speaker": "host"
+    },
+    {
+      "key": "return",
+      "section": 3,
+      "caption": "మరి టర్బైన్ తిప్పిన ఆవిరి|బయటికి వదిలేస్తారా?",
+      "speaker": "guest"
+    },
+    {
+      "key": "heat",
+      "section": 3,
+      "caption": "ఆవిరి ఒత్తిడి తగ్గింది.|కానీ ఇంకా వేడి ఉంది కదా!",
+      "speaker": "host"
+    },
+    {
+      "key": "join",
+      "section": 3,
+      "caption": "ఇందాక మనం వదిలేసిన|చెరుకు రసం ఇప్పుడు గుర్తొచ్చిందా?",
+      "speaker": "host"
+    },
+    {
+      "key": "tubes",
+      "section": 3,
+      "caption": "శుభ్రం చేసిన రసం గొట్టాల లోపల,|వేడి ఆవిరి వాటి చుట్టూ.",
+      "speaker": "host"
+    },
+    {
+      "key": "separate",
+      "section": 3,
+      "caption": "అంటే రెండూ కలవకుండానే|రసం వేడెక్కుతోందా?",
+      "speaker": "guest"
+    },
+    {
+      "key": "boiling",
+      "section": 3,
+      "caption": "అవును! రసం మరుగుతుంటే|అందులోని నీరు ఆవిరవుతుంది.",
+      "speaker": "host"
+    },
+    {
+      "key": "double",
+      "section": 4,
+      "caption": "ఆగు చిట్టీ! రసం నుంచి వచ్చిన|ఈ కొత్త ఆవిరి ఎటు వెళ్తోందో చూడు.",
+      "speaker": "host"
+    },
+    {
+      "key": "next",
+      "section": 4,
+      "caption": "ఇంకో ట్యాంకులో రసాన్ని|మరిగించడానికా?",
+      "speaker": "guest"
+    },
+    {
+      "key": "pressure",
+      "section": 4,
+      "caption": "అవును. రెండో ట్యాంకులో|ఒత్తిడి తగ్గిస్తారు.",
+      "speaker": "host"
+    },
+    {
+      "key": "cooler",
+      "section": 4,
+      "caption": "అందుకే తక్కువ వేడికే|అక్కడ రసం మరుగుతుంది.",
+      "speaker": "host"
+    },
+    {
+      "key": "syrup",
+      "section": 4,
+      "caption": "ఇలా నీరు తగ్గే కొద్దీ|రసం చిక్కబడి పాకం అవుతుంది.",
+      "speaker": "host"
+    },
+    {
+      "key": "seed",
+      "section": 4,
+      "caption": "పాకాన్ని ఇంకా మరిగించి, అందులో|చిన్న చక్కెర పలుకులు వేస్తారు.",
+      "speaker": "host"
+    },
+    {
+      "key": "grow",
+      "section": 4,
+      "caption": "అరే! ఆ చిన్ని పలుకుల చుట్టూ|మరింత చక్కెర చేరుతోంది!",
+      "speaker": "guest"
+    },
+    {
+      "key": "spin",
+      "section": 5,
+      "caption": "ఇప్పుడు ఈ మిశ్రమాన్ని|జల్లెడ లాంటి డబ్బాలో తిప్పుతారు.",
+      "speaker": "host"
+    },
+    {
+      "key": "sugar",
+      "section": 5,
+      "caption": "పాకం రంధ్రాల్లోంచి బయటికి పోతుంది.|చక్కెర పలుకులు లోపల మిగులుతాయి.",
+      "speaker": "host"
+    },
+    {
+      "key": "spoon",
+      "section": 5,
+      "caption": "ఇప్పుడు అర్థమైంది! పిప్పితోనే|కరెంటు, ఆవిరితో చక్కెర!",
+      "speaker": "guest"
+    },
+    {
+      "key": "reveal",
+      "section": 5,
+      "caption": "ఒకే చెరుకు మన టీకి తీపినీ,|మన ఇంటికి వెలుగునీ ఇవ్వగలదు.",
+      "speaker": "host"
+    }
+  ],
+  "guest": {
+    "name": "చిట్టి",
+    "voice": "Leda"
+  }
+}

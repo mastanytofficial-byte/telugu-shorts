@@ -10,8 +10,29 @@ concurrency:
   group: studio-3d-preview
   cancel-in-progress: true
 jobs:
+  mill-dialogue:
+    if: github.ref == 'refs/heads/test/factverse-3d' && startsWith(github.event.head_commit.message, '[audition]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv .studio
+          .studio/bin/pip install -q --only-binary=:all: numpy==2.2.6
+      - name: Record only the new mill episode
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: .studio/bin/python studio/voice.py mill
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-mill-dialogue
+          path: work/takes/mill/
+          if-no-files-found: error
+          retention-days: 4
   preview:
-    if: github.ref == 'refs/heads/test/factverse-3d'
+    if: github.ref == 'refs/heads/test/factverse-3d' && !startsWith(github.event.head_commit.message, '[audition]')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:

@@ -10,5 +10,11 @@
     "script": "6be4d80576826408759b73de9aad2d30fbe60371351a0b3e9aad5deceef6c2a6",
     "takes": "b75fae458f9518f2073ed57867a1e5317fffeb7948702474d6f67507b8c336a7",
     "scope": "Short, primed uniform hose, both vessels open to air, free discharge below the upstream water level. Idealized levels, no mouth priming."
+  },
+  "mill": {
+    "definition": "971d79f9eecf5e8a682d1ad87c8a80854a8ac89b255393c8b4578d61ac6be055",
+    "script": "823a04333928e0567ee99539c4177d0e8c6385272d1d712e8128875346487836",
+    "takes": null,
+    "scope": "Illustrative back-pressure cogeneration mill. Roughly 30% bagasse by cane mass at about 50% moisture. Simplified two-effect display, not a plant design or a supply guarantee."
   }
 }
