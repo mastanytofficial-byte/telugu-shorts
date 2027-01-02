@@ -86,6 +86,7 @@ jobs:
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
         run: .studio/bin/python studio/paddy/voiceover.py
       - uses: actions/upload-artifact@v4
+        if: success() || failure()
         with:
           name: paddy-narration
           path: work/paddy/voice
