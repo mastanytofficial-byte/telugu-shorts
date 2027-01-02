@@ -1,0 +1,32 @@
+name: Factverse 3D preview
+on:
+  push:
+    branches: ['test/factverse-3d']
+    paths: ['studio/episodes/**', 'studio/voice.py', '.github/workflows/studio-3d.yml']
+permissions:
+  contents: read
+concurrency:
+  group: studio-3d-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/test/factverse-3d'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv .studio
+          .studio/bin/pip install -q --only-binary=:all: numpy==2.2.6
+      - name: Record original Telugu episodes
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: .studio/bin/python studio/voice.py float siphon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-narration
+          path: work/takes/
+          retention-days: 3
