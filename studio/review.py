@@ -7,6 +7,8 @@ from edit import FPS,N,W,H,srt,verify_voice,graphics,digest,fingerprint
 
 def check_flow(name,spans,flow):
     conditions={'float':(('pour','refill','held','guess','free'),('stop','answer','reveal')),
+                'mill':(('fork','answer','steam','rotor','join','double','boiling','grow','sugar'),
+                         ('tease','mass','quiz','grid','reveal')),
                 'siphon':(('start','chain','quiz','down','question','reveal'),('dry','equal','left'))}
     for mode,keys in enumerate(conditions[name]):
         for k in keys:

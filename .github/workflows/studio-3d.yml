@@ -10,35 +10,14 @@ concurrency:
   group: studio-3d-preview
   cancel-in-progress: true
 jobs:
-  mill-dialogue:
-    if: github.ref == 'refs/heads/test/factverse-3d' && startsWith(github.event.head_commit.message, '[audition]')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: |
-          python3 -m venv .studio
-          .studio/bin/pip install -q --only-binary=:all: numpy==2.2.6
-      - name: Record only the new mill episode
-        env:
-          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: .studio/bin/python studio/voice.py mill
-      - uses: actions/upload-artifact@v4
-        with:
-          name: studio-mill-dialogue
-          path: work/takes/mill/
-          if-no-files-found: error
-          retention-days: 4
   preview:
-    if: github.ref == 'refs/heads/test/factverse-3d' && !startsWith(github.event.head_commit.message, '[audition]')
+    if: github.ref == 'refs/heads/test/factverse-3d'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        episode: [float, siphon]
+        episode: ${{ fromJSON(startsWith(github.event.head_commit.message, '[mill]') && '["mill"]' || '["float","siphon","mill"]') }}
     env:
       OPENBLAS_NUM_THREADS: '1'
       STUDIO_WORKERS: '3'
@@ -54,7 +33,17 @@ jobs:
           python3 -m venv .studio
           .studio/bin/pip install -q --only-binary=:all: numpy==2.2.6 Pillow==11.3.0
           g++ -std=c++17 -O3 -ffast-math -march=native studio/scene.cpp -o studio/scene
-      - name: Reuse the auditioned takes when available
+      - name: Restore the sugar mill dialogue
+        if: matrix.episode == 'mill'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: studio-mill-dialogue
+          run-id: 53280805621
+          github-token: ${{ github.token }}
+          path: work/takes/mill
+      - name: Reuse the original dialogue when available
+        if: matrix.episode != 'mill'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:

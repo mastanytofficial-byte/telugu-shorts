@@ -14,7 +14,7 @@
   "mill": {
     "definition": "971d79f9eecf5e8a682d1ad87c8a80854a8ac89b255393c8b4578d61ac6be055",
     "script": "823a04333928e0567ee99539c4177d0e8c6385272d1d712e8128875346487836",
-    "takes": null,
+    "takes": "4e83a0965e32f11f7ef5156d7b2dbdd0e76225cd14551941e0515a7fa92e9ab3",
     "scope": "Illustrative back-pressure cogeneration mill. Roughly 30% bagasse by cane mass at about 50% moisture. Simplified two-effect display, not a plant design or a supply guarantee."
   }
 }

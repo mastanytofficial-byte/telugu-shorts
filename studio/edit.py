@@ -27,6 +27,7 @@ DARK='#102535'
 # Distinct scene keys separate a question from its answer. The delay starts
 # after the final word, even when the voice provider changes reading speed.
 QUESTIONS={
+    ('mill','quiz'):('ఐదు','యాభై',1,'answer'),
     ('float','guess'):('వస్తాయి','ఆగుతాయి',1,'answer'),
     ('siphon','quiz'):('పెరుగుతుంది','తగ్గుతుంది',1,'slow'),
     ('siphon','question'):('మిగులుతాయి','ఖాళీ అవుతుంది',0,'left'),
@@ -132,9 +133,21 @@ def graphics(story,i):
     text_at(d,(507,117),label,25,WHITE,267)
     if beat['speaker']=='guest':
         tag=story['guest']['name']
-        tag_color='#74f2e1' if story['id']=='float' else '#ffce5c'
+        tag_color='#74f2e1' if story['id'] in ('float','mill') else '#ffce5c'
         d.rounded_rectangle((269,858,413,907),24,fill=tag_color,outline='#0e243c',width=3)
         text_at(d,(341,883),tag,31,'#142638',122)
+    if story['id']=='mill':
+        note={
+          'load':('1,000 kg',False),'mass':('~ 300 kg',False),
+          'wet':('సగం నీళ్లే!',True),'rotor':('టర్బైన్',True),
+          'power':('జనరేటర్',True),'heat':('వేడి ఆవిరి',True),
+          'pressure':('తక్కువ ఒత్తిడి',True),'spin':('సెంట్రిఫ్యూజ్',True)
+        }.get(beat['key'])
+        if note:
+            # Above the apparatus, outside both the captions and any prediction.
+            w=round(font(33,note[1]).getlength(note[0])/2)+26
+            d.rounded_rectangle((351-w,190,351+w,256),radius=20,fill='#102637',outline='#79edd7',width=3)
+            text_at(d,(351,224),note[0],33,'#fff4b0',2*w-16,note[1])
     first,second=beat['caption'].split('|')
     rect1=text_at(d,(341,963),first,49,WHITE,625,stroke=3)
     rect2=text_at(d,(341,1040),second,49,ACCENT,625,stroke=3)
@@ -244,6 +257,37 @@ def foley(voice,spans,flow,name):
         freq=rng.uniform(410,2020)
         pulse=np.sin(np.pi*2*freq*t*(1+1.9*t))*np.exp(-72*t)*np.minimum(t*1200,1)
         add(a,pulse*(rng.uniform(.004,.017)*env[a]))
+    if name=='mill':
+        # Keep splashes only during the juice, water and evaporation shots.
+        # Use the rotor speed and the roller grooves for machinery rhythm.
+        for cue,a,b in spans:
+            first=a*N
+            n=(b-a)*N
+            t=np.arange(n)/RATE
+            sig=out[first:first+n]
+            if cue.key not in ('fork','join','answer','boiling','separate','double','next','syrup','seed','grow'):
+                sig*=.12
+            local=rng.normal(0,.029,n)
+            motor=np.convolve(local,np.hanning(52)/26,'same')
+            if cue.key in ('rolls','fork','follow','join','mill'):
+                sig+=motor*.87
+                for j in range(0,n,round(RATE*np.pi/18)):
+                    f=t[:min(2100,n-j)]
+                    sig[j:j+len(f)]+=(np.sin(1090*f)*.023+rng.normal(0,.024,len(f)))*np.exp(-68*f)
+            if cue.key in ('fuel','inside','steam'):
+                sig+=motor*1.2+local*.113
+                for j in rng.integers(0,n-510,round(9*n/RATE)):
+                    sig[j:j+510]+=rng.normal(0,.024,510)*np.exp(-182*t[:510])
+            if cue.key in ('rotor','shaft','power','motor','return','heat','spin','sugar'):
+                rate=2.85*32 if cue.key in ('spin','sugar') else 3.62*15
+                sig+=motor+.0051*np.sin(t*1150+.09*np.sin(t*rate))+.0027*np.sin(t*566)
+                sig+=local*(.055+.021*np.cos(t*rate))
+            if cue.key in ('tease','spoon'):
+                j=round(n*.54)
+                for f in (12800,18300,9700):
+                    dt=t[:min(7900,n-j)]
+                    sig[j:j+len(dt)]+=.019*np.sin(dt*f)*np.exp(-22*dt)
+            sig*=np.minimum(1,t*23)*np.minimum(1,(t[-1]-t)*14)
     out+=backing(voice,spans)
     for cue,a,b in spans:
         if (name,cue.key) in QUESTIONS:
@@ -255,7 +299,7 @@ def foley(voice,spans,flow,name):
         if cue.key in ('answer','left','slow'):
             t=np.arange(2700)/RATE
             add(a*N+13*N,np.sin(2*np.pi*(600+2300*t)*t)*np.exp(-32*t)*np.minimum(1,250*t)*.052)
-        if name=='float' and cue.key in ('problem','overflow','free'):
+        if (name=='float' and cue.key in ('problem','overflow','free')) or (name=='mill' and cue.key in ('follow','next','grow')):
             for k in range(5):
                 t=np.arange(3400)/RATE
                 flap=np.convolve(rng.normal(0,.063,len(t)),np.hanning(16)/8,'same')*np.sin(np.pi*t/t[-1])**2

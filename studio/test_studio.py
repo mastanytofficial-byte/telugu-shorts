@@ -13,7 +13,7 @@ from ending_audio import check_ending_audio
 
 class StudioTest(unittest.TestCase):
     def test_captions(self):
-        for name in ('float', 'siphon'):
+        for name in ('float', 'siphon', 'mill'):
             s=load_story(name)
             self.assertTrue(s['source'].startswith('https://'))
             self.assertNotEqual(s['source'],s['extra'])
@@ -22,7 +22,7 @@ class StudioTest(unittest.TestCase):
                 self.assertEqual(graphics(s,i).size,(720,1280))
 
     def test_shifted_story(self):
-        for name in ('float','siphon'):
+        for name in ('float','siphon','mill'):
             takes=Path('work/takes')/name
             if not takes.is_dir(): continue
             s=load_story(name)
@@ -31,7 +31,7 @@ class StudioTest(unittest.TestCase):
                 timeline(s,takes)
 
     def test_engine(self):
-        for name in ('float','siphon'):
+        for name in ('float','siphon','mill'):
             s=load_story(name)
             spans=[(SimpleNamespace(**b),i*5,(i+1)*5) for i,b in enumerate(s['beats'])]
             data=sp.check_output([str(BASE/'scene'),name,'180'],
@@ -48,6 +48,18 @@ class StudioTest(unittest.TestCase):
                 self.assertGreater(rgb.std(),16)
         for bad in ('35 .5 1','-1 0 0','4 1.01 1'):
             self.assertNotEqual(sp.run([str(BASE/'scene'),'float','180'],input=(bad+' 0').encode()).returncode,0)
+
+    def test_mill_guest_is_visible(self):
+        # With the clock fixed, only the mouth and associated head motion
+        # should change. Check the visible area, above the subtitle overlay.
+        story=load_story('mill')
+        shots=[i for i,b in enumerate(story['beats']) if b['speaker']=='guest']
+        data=sp.check_output([str(BASE/'scene'),'mill','180'],input=''.join(
+            f'{i} .5 {i*3.4:.2f} {mouth}\n' for i in shots for mouth in (0,1)).encode())
+        px=np.frombuffer(data,dtype='uint8').reshape(len(shots),2,-1)[:,:,4:]
+        frames=px.reshape(len(shots),2,320,180,3)[:,:,42:211]
+        for i,(shut,open_) in zip(shots,frames):
+            self.assertGreater(np.count_nonzero(shut!=open_),20,story['beats'][i]['key'])
 
     def test_turn_taking(self):
         spans=[(SimpleNamespace(speaker=actor),i*12,(i+1)*12)
